@@ -50,9 +50,9 @@ All commands use KiCad's Python: `"/c/Program Files/KiCad/10.0/bin/python.exe"`,
 
 **Produces:** `ngspice.run(netlist: str, *commands: str) -> dict[str, np.ndarray]` (one process per call; raises `SimError` with ngspice's log on failure); `models.LIB: str` with subcircuits `OPA_RRIO` (TLV2374), `OPA_FET` (TL074), `CMP_OC` (LM393), `OTA` (LM13700), `NPN`, `PNP`, `D4148`, `SW4053`.
 
-- [ ] Write tests: an RC low-pass (1k, 159.155 nF) is -3.01 dB at 1 kHz within 0.05 dB; a broken netlist raises `SimError`; `OPA_RRIO` as a follower holds 0.1 V within 5 mV; a matched `NPN` pair 18 mV apart has a 2:1 current ratio within 2%; the OTA's gm at 500 uA is 9.6 mS within 10%.
-- [ ] Run `kpy hardware/sim/test_harness.py`: fails. Implement. Run: passes.
-- [ ] Write `references.md`: each TB-303 figure, its URL, and how it is measured here. Commit.
+- [x] Write tests: an RC low-pass (1k, 159.155 nF) is -3.01 dB at 1 kHz within 0.05 dB; a broken netlist raises `SimError`; `OPA_RRIO` as a follower holds 0.1 V within 5 mV; a matched `NPN` pair 18 mV apart has a 2:1 current ratio within 2%; the OTA's gm at 500 uA is 9.6 mS within 10%.
+- [x] Run `kpy hardware/sim/test_harness.py`: fails. Implement. Run: passes.
+- [x] Write `references.md`: each TB-303 figure, its URL, and how it is measured here. Commit.
 
 ### Task 2: Slide and oscillator
 
@@ -60,8 +60,8 @@ All commands use KiCad's Python: `"/c/Program Files/KiCad/10.0/bin/python.exe"`,
 
 **Produces:** `vco.slide_netlist(knob, slide_on)`, `vco.vco_netlist(cv, temp)`, `vco.frequency(cv, temp=27.0) -> float`.
 
-- [ ] Tests: slide reaches 95% in 60 ± 10 ms at minimum and 450 to 600 ms at maximum; with slide off, within 1 cent in 5 ms at any knob setting; 0 to 4 V spans at least 4 octaves from 32.7 Hz or below; after a correction table measured every octave, error is within ±5 cents at the semitones between; 15 to 35 C moves a note by less than 25 cents before retuning; 15 nA of leakage at 0 V still leaves the note tunable (at least 4 octaves of span); square output duty stays between 30% and 75%.
-- [ ] Fail, implement, pass, commit.
+- [x] Tests: slide reaches 95% in 60 ± 10 ms at minimum and 450 to 600 ms at maximum; with slide off, within 1 cent in 5 ms at any knob setting; 0 to 4 V spans at least 4 octaves from 32.7 Hz or below; after a correction table measured every octave, error is within ±5 cents at the semitones between; 15 to 35 C moves a note by less than 25 cents before retuning; 15 nA of leakage at 0 V still leaves the note tunable (at least 4 octaves of span); square output duty stays between 30% and 75%.
+- [x] Fail, implement, pass, commit.
 
 ### Task 3: Filter
 
@@ -69,33 +69,33 @@ All commands use KiCad's Python: `"/c/Program Files/KiCad/10.0/bin/python.exe"`,
 
 **Produces:** `vcf.response(i_tail, reso) -> (f, H)`, `vcf.vcf_netlist(...)`.
 
-- [ ] Tests: core response matches H = 1/(s^4 + 6.727s^3 + 14.142s^2 + 9.514s + 1) within 1 dB down to -40 dB; slope 24 ± 1.5 dB/octave; loop feedback reaches 17 between 80% and 100% of RESONANCE; oscillates at 100% and not at 70%; cutoff knob alone spans below 300 Hz to 2.5 kHz or more; the self-oscillating output stays inside the supply.
-- [ ] Fail, implement, pass, commit.
+- [x] Tests: core response matches H = 1/(s^4 + 6.727s^3 + 14.142s^2 + 9.514s + 1) within 1 dB down to -40 dB; slope 24 ± 1.5 dB/octave; loop feedback reaches 17 between 80% and 100% of RESONANCE; oscillates at 100% and not at 70%; cutoff knob alone spans below 300 Hz to 2.5 kHz or more; the self-oscillating output stays inside the supply.
+- [x] Fail, implement, pass, commit.
 
 ### Task 4: Envelopes and accent
 
 **Files:** Create `hardware/sim/env.py`, `hardware/sim/test_env.py`
 
-- [ ] Tests (decay time is to 10% of peak): attack to 90% within 3 ms; DECAY spans 200 ms or less to 2 s or more; accented notes use ACC DECAY; amp envelope falls to 10% within 8 to 16 ms after the gate ends and otherwise holds longer than 3 s; four accents at 16th notes, 130 BPM, each push the cutoff higher than the last, by a shrinking amount; 32 accents settle inside the control range.
-- [ ] Fail, implement, pass, commit.
+- [x] Tests (decay time is to 10% of peak): attack to 90% within 3 ms; DECAY spans 200 ms or less to 2 s or more; accented notes use ACC DECAY; amp envelope falls to 10% within 8 to 16 ms after the gate ends and otherwise holds longer than 3 s; four accents at 16th notes, 130 BPM, each push the cutoff higher than the last, by a shrinking amount; 32 accents settle inside the control range.
+- [x] Fail, implement, pass, commit.
 
 ### Task 5: VCA, drive and outputs
 
 **Files:** Create `hardware/sim/amp.py`, `hardware/sim/test_amp.py`
 
-- [ ] Tests: at full accent the VCA has less than 5% distortion and no rail clipping; control feedthrough at least 40 dB below the signal; accent adds 3 to 9 dB; closed VCA is below -70 dB; DRIVE at minimum adds less than 0.5% distortion, at maximum more than 20%; the line output rejects ground noise by at least 30 dB; headphones deliver 1 V rms into 32 ohm.
-- [ ] Fail, implement, pass, commit.
+- [x] Tests: at full accent the VCA has less than 5% distortion and no rail clipping; control feedthrough at least 40 dB below the signal; accent adds 3 to 9 dB; closed VCA is below -70 dB; DRIVE at minimum adds less than 0.5% distortion, at maximum more than 20%; the line output rejects ground noise by at least 30 dB; headphones deliver 1 V rms into 32 ohm.
+- [x] Fail, implement, pass, commit.
 
 ### Task 6: Power
 
 **Files:** Create `hardware/sim/power.py`, `hardware/sim/test_power.py`
 
-- [ ] Tests: a 1.2 MHz, 50 mV ripple at the boost output is below 50 uV on the 12 V rail; regulator headroom at least 1.9 V; the summed current budget is below 400 mA from USB; the boost stays in continuous switching at the normal 12 V load.
-- [ ] Fail, implement, pass, commit.
+- [x] Tests: a 1.2 MHz, 50 mV ripple at the boost output is below 50 uV on the 12 V rail; regulator headroom at least 1.9 V; the summed current budget is below 400 mA from USB; the boost stays in continuous switching at the normal 12 V load.
+- [x] Fail, implement, pass, commit.
 
 ### Task 7: Whole voice, results and design update
 
-**Files:** Create `hardware/sim/voice.py`, `hardware/sim/run_all.py`, `hardware/sim/RESULTS.md`, `hardware/sim/results/*.svg`; modify the spec if values forced a change
+**Files:** Create `hardware/sim/voice.py`, `hardware/sim/run_all.py`, `hardware/sim/RESULTS.md`, `hardware/sim/voice.wav`; modify the spec if values forced a change
 
-- [ ] `voice.py` joins every section and plays a four-note pattern with an accent and a slide; test that nothing leaves its supply range with resonance, accent and drive at maximum, and write the audio as a WAV file to listen to.
-- [ ] `run_all.py` runs the test files in parallel and exits non-zero on any failure. Write measured results to `RESULTS.md`, stating which models are approximations. Commit.
+- [x] `voice.py` joins every section and plays a four-note pattern with an accent and a slide; test that nothing leaves its supply range with resonance, accent and drive at maximum, and write the audio as a WAV file to listen to.
+- [x] `run_all.py` runs the test files in parallel and exits non-zero on any failure. Write measured results to `RESULTS.md`, stating which models are approximations. Commit.

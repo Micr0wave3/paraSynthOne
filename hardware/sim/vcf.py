@@ -59,12 +59,12 @@ Qfb tail fb fe NPN
 Rfe fe 0 {v['R_FE']}"""
 
 
-def audio(reso, src="saw", rin=None, trim=None):
+def audio(reso, src="saw", trim=None):
     """Input coupling, ladder, output amplifier (node vf, centred on 6 V) and resonance loop."""
     v = V
     trim = v["T_FB_SET"] if trim is None else trim
     p = v["P_RESO"]
-    return f"""Rin {src} in1 {rin or v['R_IN_SAW']}
+    return f"""Rin {src} in1 {v['R_IN']}
 Cin in1 bl {v['C_IN']} IC=0.5
 Rbl bl vb {v['R_BASE']}
 Rbr br vb {v['R_BASE']}
@@ -79,9 +79,17 @@ Rd2 dm vf {v['R_ID']}
 Rd3 oa1 dp {v['R_ID']}
 Rd4 dp r6 {v['R_ID']}
 Xa3 dp dm vcc 0 vf OPA_FET
-Rrh vf wr {max(p*(1-reso), 1)}
+Civ {src} iv1 {v['C_INV']} IC=-1.5
+Riv iv1 iv2 {v['R_INV']}
+Rivf iv2 inv {v['R_INVF']}
+Xa5 r6 iv2 vcc 0 inv OPA_FET
+Rmf vf mx {v['R_MF']}
+Rmi inv mx {v['R_MI']}
+Rrh mx wr {max(p*(1-reso), 1)}
 Rrl wr r6 {max(p*reso, 1)}
-Xa4 wr fbk vcc 0 fbk OPA_FET
+Xa4 wr fbg vcc 0 fbk OPA_FET
+Rfa fbk fbg {v['R_FBA']}
+Rfg fbg r6 {v['R_FBG']}
 Cfb fbk f1 {v['C_FB']} IC=3.5
 Rfb f1 br {v['R_FB'] + trim*v['T_FB']}"""
 
@@ -89,7 +97,9 @@ Rfb f1 br {v['R_FB'] + trim*v['T_FB']}"""
 def loop_gain(reso, trim=None):
     v = V
     trim = v["T_FB_SET"] if trim is None else trim
-    return reso*(1+2*v["R_IA"]/v["R_IG"])*v["R_BASE"]/(v["R_BASE"]+v["R_FB"]+trim*v["T_FB"])
+    source = v["R_MF"]*v["R_MI"]/(v["R_MF"]+v["R_MI"])
+    mix = v["R_MI"]/(v["R_MF"]+v["R_MI"])*v["P_RESO"]/(v["P_RESO"]+source)*(1+v["R_FBA"]/v["R_FBG"])
+    return reso*mix*(1+2*v["R_IA"]/v["R_IG"])*v["R_BASE"]/(v["R_BASE"]+v["R_FB"]+trim*v["T_FB"])
 
 
 def ring(reso, cut=0.5, T=0.25):

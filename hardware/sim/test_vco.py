@@ -27,6 +27,11 @@ class Slide(unittest.TestCase):
             err = abs(np.interp(6e-3, d["time"], d["pitch"]) - 2.0)
             self.assertLess(err/CENT, 1.0)
 
+    def test_unfinished_slide_then_normal_note(self):
+        d = run(vco.slide_netlist(1.0, True, slide_until=0.1), "tran 5u 0.11 uic")
+        self.assertGreater(2.0-np.interp(0.0999, d["time"], d["pitch"]), 0.3)     # still far from the note
+        self.assertLess(abs(np.interp(0.105, d["time"], d["pitch"])-2.0)/CENT, 1.0)
+
 
 class Oscillator(unittest.TestCase):
     @classmethod
@@ -54,7 +59,7 @@ class Oscillator(unittest.TestCase):
         jobs = [(c, t) for c in (0.0, 2.0, 4.0) for t in (15.0, 25.0, 35.0)]
         f = dict(zip(jobs, POOL.map(lambda j: vco.frequency(*j), jobs)))
         drift = {(c, t): 1200*np.log2(f[c, t]/f[c, 25.0]) for c, t in jobs if t != 25.0}
-        print("drift from 25 C, cents:", {k: round(v, 1) for k, v in drift.items()})
+        print("drift from 25 C, cents:", {k: round(float(v), 1) for k, v in drift.items()})
         self.assertLess(max(map(abs, drift.values())), 25.0)
 
     def test_leakage(self):

@@ -61,7 +61,7 @@ four-layer boards up to 100 x 100 mm, which removed A's cost advantage.
 ```
 USB-C 5 V ─ protection ─┬─ low-noise 3.3 V ─ controller, display
                         ├─ 5 V ─ button lights
-                        └─ boost ~14.5 V ─ filter ─ linear 12 V ─ analog rails (12 / 6 / 5.33 V)
+                        └─ boost 14.5 V ─ filter ─ linear 12 V ─ analog rails (12 / 6 / 5.33 V)
 
 controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF ─ VCA ─ DRIVE ─ VOLUME ─┬ line
      │                                 └─ FILTER FM ───────▲  ▲          ▲                      └ phones
@@ -80,7 +80,8 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
   second circuit so CV OUT glides the same way.
 - **Filter.** Four-stage diode ladder with the original's smaller first capacitor, built from
   matched pairs. The top quarter of RESONANCE goes beyond the original, up to or just past
-  self-oscillation. A trimmer sets that limit.
+  self-oscillation. A trimmer sets that limit. Part of the input is subtracted from the resonance feedback,
+  so turning resonance up costs about 9 dB of volume instead of the 17 dB it cost without this.
 - **Envelopes and accent.** Original topology, including the accent circuit's build-up when accents
   follow each other. DECAY sets normal notes and ACC DECAY sets accented notes.
 - **VCA.** The original BA662 is rare, so this uses half an LM13700 (in production). The
@@ -142,7 +143,7 @@ From the microDAC order lists, assuming one board was built. **Count them before
 | Use | Parts |
 |---|---|
 | Resistors, 0603 1% | 470, 680, 1.5k, 2.2k, 4.7k, 5.1k, 10k, 15k, 22k, 33k, 47k, 82k, 100k, 200k, 1M (89 to 99 each); 2.2R, plus 22R and 33R at 5% |
-| Oscillator timing | 3 x 330 pF C0G in parallel (990 pF for a nominal 1 nF; tuning absorbs the 1%) |
+| Oscillator timing | 5 x 330 pF C0G in parallel (1.65 nF, which reaches below the lowest C at 32.7 Hz) |
 | Decoupling and supplies | 100 nF, 1 uF (7 left), 2.2 uF, 10 uF, 22 uF (25 V types on the 12 V rail) |
 | Power and protection | B5819W Schottky, USBLC6-2SC6, SMF5.0A, PESD5V0S1BA, TPS7A2033 3.3 V regulator, 600R ferrites |
 | Lights | Blue 0603 LED for all 28 buttons |
@@ -158,17 +159,24 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 
 | | First order, USD |
 |---|---|
-| Main parts and board connectors, after using leftovers | 62 |
+| Main parts and board connectors, after using leftovers | 68 |
 | Allowance for unlisted parts, screws, spacers and inserts | 10 |
 | Five main boards, 100 x 100 mm, four layers | 13 |
 | Five control boards, 235 x 120 mm, two layers | 19 |
-| **Total before shipping and tax** | **105** |
+| **Total before shipping and tax** | **111** |
 | Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
 | Parts shipping and any import tax | not priced |
 
-One synth uses about USD 48 of the main parts; the rest is spares from minimum quantities. The
+One synth uses about USD 54 of the main parts; the rest is spares from minimum quantities. The
 parts are representative: pot tapers and shafts, encoder and OLED mounting still need checking against
 datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
+
+## Results of the simulation stage
+
+Circuit values are in `hardware/gen/values.py`; measured results are in `hardware/sim/RESULTS.md`. What changed
+from the first version of this design: five timing capacitors instead of three; volume compensation in the
+filter; TLV2374 op-amps wherever a signal goes near 0 V, which the TL074 can't handle on a single supply;
+button lights at 1 mA each, which keeps the total at about 380 mA from USB.
 
 ## Testing by section
 

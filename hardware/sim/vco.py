@@ -8,12 +8,12 @@ from ngspice import run
 RAILS = f"Vcc vcc 0 {V['VA']}\nVr6 r6 0 {V['VREF6']}\nVr5 r5 0 {V['VREF5']}"
 
 
-def slide_netlist(knob, slide_on, v0=1.0, v1=2.0, t0=1e-3):
-    """knob 0..1. The step from v0 to v1 starts at t0. Output node: pitch."""
+def slide_netlist(knob, slide_on, v0=1.0, v1=2.0, t0=1e-3, slide_until=None):
+    """knob 0..1. The step from v0 to v1 starts at t0; slide_until ends the slide early. Output node: pitch."""
     v = V
     return f"""{RAILS}
 Vd dac 0 PULSE({v0} {v1} {t0} 1u 1u 10 20)
-Vs ctl 0 {0 if slide_on else 1}
+Vs ctl 0 {0 if slide_on else 1}{f' PWL(0 0 {slide_until} 0 {slide_until+1e-6} 1)' if slide_until else ''}
 X1 dac d1 vcc 0 d1 OPA_RRIO
 Rs1 d1 s1 {v['R_SL_MIN'] + knob*v['P_SLIDE']}
 Rsh d1 s2 {v['R_SL_SHORT']}
@@ -59,8 +59,9 @@ Rre r6 re {v['R_RE']}
 Rsb saw sb {v['R_SQB']}
 Rse r6 se {v['R_SQE']}
 Csq se 0 {v['C_SQ']} IC=4.5
-Q5 sq sb se PNP
-Rsc sq 0 {v['R_SQC']}"""
+Q5 sqc sb se PNP
+Rsc1 sqc sq {v['R_SQC1']}
+Rsc2 sq 0 {v['R_SQC2']}"""
 
 
 def simulate(cv, temp=27.0, leak=0.0, periods=6):

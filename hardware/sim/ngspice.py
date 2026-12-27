@@ -14,9 +14,9 @@ class SimError(RuntimeError):
     pass
 
 
-def run(netlist, *commands, timeout=110):
+def run(netlist, *commands, timeout=110, reltol=1e-4):
     from models import LIB
-    text = "\n".join(["* paraSynth One", OPTIONS, LIB, netlist, ".end"])
+    text = "\n".join(["* paraSynth One", OPTIONS.replace("reltol=1e-4", f"reltol={reltol}"), LIB, netlist, ".end"])
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], input=pickle.dumps((text, commands)),
                        capture_output=True, timeout=timeout)
     if p.returncode or not p.stdout:
