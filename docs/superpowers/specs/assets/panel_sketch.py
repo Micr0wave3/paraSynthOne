@@ -42,12 +42,12 @@ for n in range(1, 17):
 text(W-7, 8, "paraSynth One", 3.6, INK, "end", 600)
 
 RY = 140                             # rear edge, drawn as seen from above-left to right
-rect(0, RY, W, 22, 3, "#1b1c1f", "#3a3c42")
+rect(0, RY, W, 30, 3, "#1b1c1f", "#3a3c42")
 for x, n in REAR:
     if n == "USB-C": rect(x-4.5, RY+8, 9, 3.2, 1.6, "#050506", DIM)
     else: o.append(f'<circle cx="{x}" cy="{RY+9.6}" r="3" fill="#050506" stroke="{DIM}" stroke-width="0.7"/>')
     text(x, RY+18.5, n, 2.2)
 text(0, RY-3, "Rear edge (positions as seen from above)", 3, "#55575e", "start")
-text(W/2, 172, "Case 241 x 126 mm. Drawn to scale. Lit buttons and screen text are examples.", 3, "#55575e")
-svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 {W+12} 184" font-family="Segoe UI, Arial, sans-serif"><rect x="-6" y="-6" width="{W+12}" height="184" fill="#f4f4f2"/>{"".join(o)}</svg>'
+text(W/2, 179, "Case 241 x 126 x about 30 mm. Drawn to scale. Lit buttons and screen text are examples.", 3, "#55575e")
+svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 {W+12} 192" font-family="Segoe UI, Arial, sans-serif"><rect x="-6" y="-6" width="{W+12}" height="192" fill="#f4f4f2"/>{"".join(o)}</svg>'
 Path(__file__).with_name("panel_sketch.svg").write_text(svg, encoding="utf-8")

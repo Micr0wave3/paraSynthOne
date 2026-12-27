@@ -1,6 +1,7 @@
 # paraSynth One: design
 
-*28 December 2026. Agreed in conversation: TB-303 clone, one four-layer board, slimmest case.
+*28 December 2026. Agreed in conversation: TB-303 clone on two stacked boards, a 100 x 100 mm
+four-layer main board under a two-layer control board, in a case about 30 mm thick.
 Items marked **(my call)** were chosen by Claude and not discussed. Change any of them.*
 
 ![Panel, to scale](assets/panel_sketch.svg)
@@ -28,7 +29,7 @@ follows the DAW's clock, and adds no audible computer noise.
 - USB MIDI, MIDI in/out jacks, CV and gate in/out, line out, headphone out.
 - USB-C is the only power input.
 - Hand-solderable: nothing smaller than 0603, no chips with hidden pads.
-- Parts for one unit within USD 80 to 150, including the board, excluding filament.
+- Parts for one unit within USD 80 to 150, including the boards, excluding filament and shipping.
 - Case prints on a 256 x 256 mm bed, in one piece per shell.
 
 ## Non-goals
@@ -48,11 +49,12 @@ follows the DAW's clock, and adds no audible computer noise.
 
 | | Trade-off |
 |---|---|
-| **A. One four-layer board (picked)** | Slimmest, cheapest, no wiring between boards. A serious mistake means reordering the whole board. |
-| B. Control board over sound board | Either half can be revised alone and noise separation is easier, but it is thicker, costs more and is fiddlier to build. |
+| A. One four-layer board, 235 x 120 mm | Slimmest (about 22 mm) with no wiring between boards. A serious mistake means reordering the whole board, USD 48. |
+| **B. Control board over main board (picked)** | A sound-circuit fix reorders only the USD 13 main board, and the first order is about USD 11 cheaper. The case is 8 to 10 mm thicker, and signals cross connectors. |
 | C. Sound board plus controller module | Least fine soldering, but the module's USB socket dictates the case and USB noise is harder to contain. |
 
-A fits the slim, minimal case and the budget. Its risk is handled by sectioning (below).
+A was picked first for slimness. B replaced it once quotes showed JLCPCB's special price for
+four-layer boards up to 100 x 100 mm, which removed A's cost advantage.
 
 ## How it works
 
@@ -97,6 +99,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 - **CV IN** is read by the controller and quantised to semitones, so it benefits from tuning and
   slide. **CV OUT** is 0 to 4 V, 1 V/octave. Gate out is 5 V.
 - **Lights** are driven steadily from shift registers, not scanned, so they can't tick in the audio.
+  Buttons are read through shift registers too, which keeps the board connectors small.
 - **TUNE** is read by the controller (±1 octave). Every other sound knob acts directly on the analog
   circuit; SLIDE TIME, DECAY and the rest never pass through software.
 
@@ -113,14 +116,22 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 
 ## Physical
 
-- **Board:** 235 x 120 mm, four layers with an unbroken ground plane, green solder mask (hidden
-  inside the case, and USD 8 cheaper than black; **my call**). Controls and
-  jacks on top, most small parts underneath. Analog and digital areas are separated, with USB and the
-  boost converter in the corner furthest from the audio outputs.
-- **Case:** 241 x 126 mm, about 22 mm thick without knobs (target). Printed top shell, bottom shell, knobs and
+- **Control board:** 235 x 120 mm, two layers. Carries the pots, encoder, waveform switch, buttons, lights
+  and their shift registers, screen, every jack, the USB-C socket, and the protection parts and MIDI
+  isolator next to their jacks.
+- **Main board:** at most 100 x 100 mm, four layers with an unbroken ground plane. Carries the power
+  supply, controller, DAC, all sound circuits and the headphone driver, on both sides. Main parts are
+  estimated to cover about 30% of its two-sided area. Exceeding 100 mm on either side triples its price, so
+  if placement fails, circuits move to the control board before the main board grows.
+- **Between them (my call):** three 40-pin connectors and screw spacers, about 11 mm apart. One connector is
+  digital and two are analog. Every audio and control-voltage line has a ground pin beside it, USB data runs
+  as a pair with ground on both sides, and connectors are placed so the boards can't be joined the wrong way round.
+- Both boards are green, hidden inside the case **(my call)**. Tall parts on the main board stay under 9 mm.
+  Trimmers are reached through holes in the case base.
+- **Case:** 241 x 126 mm, about 30 mm thick without knobs (target). Printed top shell, bottom shell, knobs and
   translucent button caps. Screwed into heat-set inserts. No supports needed on visible faces.
-- **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would roughly double the
-  case thickness. MIDI uses the standard TRS type A pinout, so 5-pin DIN gear needs a cheap adapter.
+- **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would make the
+  case much thicker still. MIDI uses the standard TRS type A pinout, so 5-pin DIN gear needs a cheap adapter.
 - **Colours (my call):** dark case, blue lights, chosen because about 99 blue LEDs should be left over.
 
 ## Parts already on hand
@@ -142,25 +153,29 @@ Circuit values are nudged to on-hand values only where simulation shows no meani
 
 ## Cost estimate
 
-Main parts at LCSC prices and minimum quantities, and a JLCPCB quote for five 235 x 120 mm four-layer
-boards with lead-free finish, all read on 28 December 2026. Line items: [cost_estimate.csv](assets/cost_estimate.csv).
+Main parts at LCSC prices and minimum quantities, and JLCPCB quotes for five of each board
+in green with lead-free finish, all read on 28 December 2026. Line items: [cost_estimate.csv](assets/cost_estimate.csv).
 
 | | First order, USD |
 |---|---|
-| Main parts, after using leftovers | 58 |
-| Allowance for unlisted parts, screws and inserts | 10 |
-| Five green boards (black: 56) | 48 |
-| **Total before shipping and tax** | **116** |
-| Board shipping, as quoted for UPS Express | 31 |
+| Main parts and board connectors, after using leftovers | 62 |
+| Allowance for unlisted parts, screws, spacers and inserts | 10 |
+| Five main boards, 100 x 100 mm, four layers | 13 |
+| Five control boards, 235 x 120 mm, two layers | 19 |
+| **Total before shipping and tax** | **105** |
+| Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
 | Parts shipping and any import tax | not priced |
 
-One synth uses about USD 47 of the main parts; the rest is spares from minimum quantities. The
+One synth uses about USD 48 of the main parts; the rest is spares from minimum quantities. The
 parts are representative: pot tapers and shafts, encoder and OLED mounting still need checking against
 datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
 
 ## Testing by section
 
-Every section has its own supply jumper and labelled test points. The build guide gives an expected
+The main board has a 5 V test input, so its power supply and controller can be checked on the bench before
+the control board is attached. The sound sections need the knobs, so they are tested with the boards joined;
+their test points are on the main board's underside, reachable with the case base off. Every section has
+its own supply jumper and labelled test points. The build guide gives an expected
 voltage or waveform for each before moving on: power, controller, oscillator, slide, filter,
 envelopes and accent, VCA, drive, outputs.
 
@@ -175,16 +190,17 @@ x0xb0x schematics are references only, and none of their files are copied.
 
 | Check | Pass |
 |---|---|
-| Schematic and board rules | KiCad ERC and DRC: 0 errors, 0 unconnected |
+| Schematic and board rules | KiCad ERC and DRC: 0 errors, 0 unconnected, on both boards |
 | Oscillator simulation | within ±5 cents over 4 octaves after the correction table |
 | Filter simulation | cutoff sweep, resonance peak and accent behaviour match published 303 figures; each figure and its source is recorded in `sim/` before simulating |
 | VCA simulation | no clipping at full accent; control feedthrough at least 40 dB below signal |
 | Power budget | below 400 mA from USB, by calculation |
 | Firmware | compiles; sequencer, MIDI and tuning logic pass tests on the PC |
-| Case | watertight meshes, fits the bed, no collisions with the exported 3D board |
+| Board-to-board fit | connector pins match by net in an automated check; no collisions between the boards in 3D |
+| Case | watertight meshes, fits the bed, no collisions with the exported 3D boards |
 | Cost | priced BOM within budget, or the overrun is reported before ordering |
 
-**What these can't prove:** how it sounds, real noise levels, and whether the first board works. Rev
+**What these can't prove:** how it sounds, real noise levels, and whether the first boards work. Rev
 1.0 is a prototype until someone builds and measures it.
 
 ## Left to the builder
