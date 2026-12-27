@@ -89,8 +89,9 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 
 ### Controller
 
-- **STM32G0B1, 48-pin LQFP (my call).** Has USB without a crystal and a built-in USB bootloader,
-  so firmware loads over USB-C with no programmer. A debug header is also fitted.
+- **STM32F072CB, 48-pin LQFP (my call).** Has USB without a crystal and a built-in USB bootloader,
+  so firmware loads over USB-C with no programmer. A debug header is also fitted. Chosen over the
+  STM32G0B1, which costs about twice as much.
 - **Automatic tuning.** The controller measures the oscillator across its range at power-up, and on
   SHIFT + PLAY, then stores a correction table. Audio is muted while it runs.
 - **CV IN** is read by the controller and quantised to semitones, so it benefits from tuning and
@@ -112,7 +113,8 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 
 ## Physical
 
-- **Board:** 235 x 120 mm, four layers with an unbroken ground plane, black solder mask. Controls and
+- **Board:** 235 x 120 mm, four layers with an unbroken ground plane, green solder mask (hidden
+  inside the case, and USD 8 cheaper than black; **my call**). Controls and
   jacks on top, most small parts underneath. Analog and digital areas are separated, with USB and the
   boost converter in the corner furthest from the audio outputs.
 - **Case:** 241 x 126 mm, about 22 mm thick without knobs (target). Printed top shell, bottom shell, knobs and
@@ -137,6 +139,24 @@ From the microDAC order lists, assuming one board was built. **Count them before
 **Not used, and why.** The X7R and X5R capacitors change value with voltage, which would distort the
 filter and bend the slide. Filter, slide and accent capacitors are film or C0G and must be bought.
 Circuit values are nudged to on-hand values only where simulation shows no meaningful change.
+
+## Cost estimate
+
+Main parts at LCSC prices and minimum quantities, and a JLCPCB quote for five 235 x 120 mm four-layer
+boards with lead-free finish, all read on 28 December 2026. Line items: [cost_estimate.csv](assets/cost_estimate.csv).
+
+| | First order, USD |
+|---|---|
+| Main parts, after using leftovers | 58 |
+| Allowance for unlisted parts, screws and inserts | 10 |
+| Five green boards (black: 56) | 48 |
+| **Total before shipping and tax** | **116** |
+| Board shipping, as quoted for UPS Express | 31 |
+| Parts shipping and any import tax | not priced |
+
+One synth uses about USD 47 of the main parts; the rest is spares from minimum quantities. The
+parts are representative: pot tapers and shafts, encoder and OLED mounting still need checking against
+datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
 
 ## Testing by section
 
