@@ -7,12 +7,12 @@ built with. The sequencer, keys, lights and display are the synth's real firmwar
 
 ## Install
 
-**Windows:** copy the whole folder `paraSynth One.vst3` to one of these, then have your DAW scan for plugins:
+**Windows:** unpack the [Windows download](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Windows-VST3.zip) and copy the whole folder `paraSynth One.vst3` to one of these, then have your DAW scan for plugins:
 
 - `%LOCALAPPDATA%\Programs\Common\VST3`, for you only. Make the folder if it isn't there.
 - `C:\Program Files\Common Files\VST3`, for everyone. Windows asks for administrator rights.
 
-**Mac:** the Audio Unit and the VST3 are in [mac/paraSynth-One-1.2.0-mac.zip](mac/paraSynth-One-1.2.0-mac.zip), for macOS 11 or later on Apple silicon and Intel. macOS blocks them until you allow
+**Mac:** the Audio Unit and the VST3 are in the [Mac download](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Mac-AU-VST3.zip), for macOS 11 or later on Apple silicon and Intel. macOS blocks them until you allow
 them: the [manual](../docs/plugin.md#mac) has the steps.
 
 The files aren't signed. They need no installer and nothing else on the computer.
@@ -51,6 +51,7 @@ On Windows it needs Python and 64-bit MinGW-w64 GCC (MSYS2's UCRT64 is found by 
 | `python build.py` | on Windows, builds `paraSynth One.vst3`; on a Mac, both Mac plugins and their zip |
 | `python build.py test` | also runs the instrument tests and loads the plugin in the test host. On a Mac it installs the Audio Unit, because macOS only opens installed ones |
 | `test/compare_circuit.py` | compares the model with ngspice; run with KiCad 10's Python |
+| `python package.py <folder>` | packs the two downloads. Pushing a tag such as `plugin-1.2.0` publishes them as a release |
 | `art/make_art.py` | repaints the panel from the case's measurements; run with KiCad 10's Python |
 
 `src/voice.cpp` is the circuit, `src/synth.cpp` joins it to the firmware, `src/plugin.cpp` is the VST3 side, `src/au.mm` the Audio Unit, and

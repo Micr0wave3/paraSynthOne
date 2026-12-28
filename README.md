@@ -8,6 +8,21 @@ the original's accent circuit, and extra controls. Runs from USB-C. Two boards y
 **State:** main board rev 1.0 and control board rev 1.1 are designed and ready to order, but **nobody has built one yet**. The circuit is simulated, the boards pass KiCad's checks, the case
 is checked against the 3D boards, and the firmware is tested in an emulator. How it sounds and how quiet it is are unknown until the first one is measured.
 
+## Get the plugin
+
+The same synth, free, for your DAW:
+
+| | |
+|---|---|
+| **[Download for Windows](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Windows-VST3.zip)** | VST3, 64-bit |
+| **[Download for Mac](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Mac-AU-VST3.zip)** | Audio Unit and VST3, macOS 11 or later, Apple silicon and Intel |
+
+Installing takes a few steps, more on a Mac: they are in the zip and in the [manual](docs/plugin.md#1-install).
+
+![The plugin's panel](docs/images/plugin_panel.png)
+
+It is the circuit modelled from its part values, with the synth's real firmware inside. [More about it](plugin/README.md).
+
 ## What it does
 
 - **Sound.** Saw or square, diode ladder filter, accent that builds up over repeated accents, slide. All analog; the controller only sets pitch and timing.
@@ -29,12 +44,6 @@ is checked against the 3D boards, and the firmware is tested in an emulator. How
 | `hardware/step/parasynth_boards.step` | both boards with every part, for CAD |
 
 ![Exploded view](docs/images/case_exploded.png)
-
-## Play it now
-
-The same synth as a [plugin](plugin/README.md), VST3 for 64-bit Windows and Audio Unit or VST3 for the Mac: the circuit modelled from its part values, with the real firmware inside. The [manual](docs/plugin.md) covers installing and playing it.
-
-![The plugin's panel](docs/images/plugin_panel.png)
 
 ## Numbers
 

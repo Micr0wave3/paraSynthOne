@@ -17,8 +17,8 @@ For version 1.2.0: a VST3 instrument for 64-bit Windows, and an Audio Unit and V
 
 ### Windows
 
-1. On the [project's page](https://github.com/Micr0wave3/paraSynthOne), choose **Code**, then **Download ZIP**, and unpack it.
-2. In the unpacked `plugin` folder, find the folder `paraSynth One.vst3`. Copy **the whole folder** to one of these:
+1. Download [paraSynth-One-Windows-VST3.zip](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Windows-VST3.zip) and unpack it.
+2. Copy **the whole folder** `paraSynth One.vst3` to one of these:
 
    | | |
    |---|---|
@@ -33,7 +33,7 @@ It has been tried in REAPER 7 only. Other DAWs that load VST3 instruments should
 
 For macOS 11 or later, on Apple silicon and Intel.
 
-1. Download [paraSynth-One-1.2.0-mac.zip](https://github.com/Micr0wave3/paraSynthOne/raw/main/plugin/mac/paraSynth-One-1.2.0-mac.zip) and unpack it. There are two plugins in it. You need one, and both together do no harm.
+1. Download [paraSynth-One-Mac-AU-VST3.zip](https://github.com/Micr0wave3/paraSynthOne/releases/latest/download/paraSynth-One-Mac-AU-VST3.zip) and unpack it. There are two plugins in it. You need one, and both together do no harm.
 2. In the Finder, choose **Go**, then **Go to Folder**, type the folder below, and copy the plugin there. Make the folder if it isn't there.
 
    | Plugin | For | Folder |

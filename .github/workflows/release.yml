@@ -1,0 +1,17 @@
+# Publishes the plugins for download: push a tag such as plugin-1.2.0 when the finished files are on main.
+name: Plugin release
+on:
+  push:
+    tags: [plugin-*]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 plugin/package.py out
+      - run: gh release create "$GITHUB_REF_NAME" out/*.zip --verify-tag --latest --title "paraSynth One plugin ${GITHUB_REF_NAME#plugin-}" --notes-file plugin/RELEASE.md
+        env:
+          GH_TOKEN: ${{ github.token }}
