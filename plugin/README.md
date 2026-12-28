@@ -1,18 +1,21 @@
 # paraSynth One as a plugin
 
-A VST3 instrument for 64-bit Windows. The sound is a model of the synth's own circuit, worked out part by part from the values the boards are
+A VST3 instrument for 64-bit Windows, and an Audio Unit and VST3 instrument for the Mac. The sound is a model of the synth's own circuit, worked out part by part from the values the boards are
 built with. The sequencer, keys, lights and display are the synth's real firmware, compiled in.
 
 ![The panel](../docs/images/plugin_panel.png)
 
 ## Install
 
-Copy the whole folder `paraSynth One.vst3` to one of these, then have your DAW scan for plugins:
+**Windows:** copy the whole folder `paraSynth One.vst3` to one of these, then have your DAW scan for plugins:
 
 - `%LOCALAPPDATA%\Programs\Common\VST3`, for you only. Make the folder if it isn't there.
 - `C:\Program Files\Common Files\VST3`, for everyone. Windows asks for administrator rights.
 
-The file isn't signed. It needs no installer and nothing else on the computer.
+**Mac:** the Audio Unit and the VST3 are in [mac/paraSynth-One-1.1.1-mac.zip](mac/paraSynth-One-1.1.1-mac.zip), for macOS 11 or later on Apple silicon and Intel. macOS blocks them until you allow
+them: the [manual](../docs/plugin.md#mac) has the steps.
+
+The files aren't signed. They need no installer and nothing else on the computer.
 
 ## Play
 
@@ -36,20 +39,22 @@ self-oscillation:
 | False tones on a high, bright note | 62 dB below the note |
 | Processor | about 5% of one core at 48 kHz on the computer it was made on |
 
-Parts tolerance, noise and temperature are not modelled. Tested in REAPER 7 and in the small host in `test/`. No other DAW has been tried.
+Parts tolerance, noise and temperature are not modelled. On Windows it is tested in REAPER 7 and in the small host in `test/`. The Mac plugins are tested on
+hosted Macs, with `test/host_mac.mm` and Apple's `auval`, but nobody has tried them in a DAW yet.
 
 ## Build
 
-Needs Python and 64-bit MinGW-w64 GCC (MSYS2's UCRT64 is found by itself).
+On Windows it needs Python and 64-bit MinGW-w64 GCC (MSYS2's UCRT64 is found by itself). On a Mac it needs Xcode's command line tools.
 
 | | |
 |---|---|
-| `python build.py` | builds `paraSynth One.vst3` |
-| `python build.py test` | also runs the instrument tests and loads the plugin in the test host |
+| `python build.py` | on Windows, builds `paraSynth One.vst3`; on a Mac, both Mac plugins and their zip |
+| `python build.py test` | also runs the instrument tests and loads the plugin in the test host. On a Mac it installs the Audio Unit, because macOS only opens installed ones |
 | `test/compare_circuit.py` | compares the model with ngspice; run with KiCad 10's Python |
 | `art/make_art.py` | repaints the panel from the case's measurements; run with KiCad 10's Python |
 
-`src/voice.cpp` is the circuit, `src/synth.cpp` joins it to the firmware, `src/plugin.cpp` is the VST3 side and `src/editor.cpp` the panel.
+`src/voice.cpp` is the circuit, `src/synth.cpp` joins it to the firmware, `src/plugin.cpp` is the VST3 side, `src/au.mm` the Audio Unit, and
+`src/panel.cpp` the panel, with `src/editor.cpp` (Windows) and `src/view_mac.mm` drawing it. The Mac plugins are built and tested by `.github/workflows/mac.yml`.
 `firmware_class.py` turns `firmware/src` into a class at every build, so the firmware has one source. `vst3sdk/pluginterfaces` is Steinberg's, under its own MIT licence.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.

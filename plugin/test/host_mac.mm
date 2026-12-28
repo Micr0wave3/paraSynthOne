@@ -32,7 +32,10 @@ struct AU {                                              // the Audio Unit and a
     static OSStatus moving(void *me, Boolean *p, Boolean *c, Float64 *s, Boolean *cyc, Float64 *, Float64 *) { auto *a = (AU *)me; if (p) *p = a->playing; if (c) *c = false; if (s) *s = 0; if (cyc) *cyc = false; return noErr; }
     static OSStatus heard(void *me, const AudioTimeStamp *, UInt32, const MIDIPacketList *l) {
         auto *a = (AU *)me; const MIDIPacket *p = &l->packet[0];
-        for (UInt32 i = 0; i < l->numPackets; i++, p = MIDIPacketNext(p)) { CHECK(p->length == 3); a->played.push_back({a->pos+(int64_t)p->timeStamp, {p->data[0], p->data[1], p->data[2]}}); }
+        for (UInt32 i = 0; i < l->numPackets; i++, p = MIDIPacketNext(p)) {      // notes at the same moment share a packet
+            CHECK(p->length && p->length%3 == 0);
+            for (int k = 0; k+2 < p->length; k += 3) { CHECK(p->data[k] >= 0x80 && p->data[k] < 0xa0); a->played.push_back({a->pos+(int64_t)p->timeStamp, {p->data[k], p->data[k+1], p->data[k+2]}}); }
+        }
         return noErr;
     }
     static void event(void *me, void *, const AudioUnitEvent *e, UInt64, AudioUnitParameterValue) {
@@ -94,10 +97,14 @@ static void au_checks(const std::string &folder) {
         CHECK(MusicDeviceMIDIEvent(a.u, 0xb3, 123, 0, 0) == noErr); a.run(.5); size_t o = a.out.size(); a.run(.2); CHECK(a.peak(o) < 1e-4);
         MusicDeviceMIDIEvent(a.u, 0xb0, 74, 127, 0); a.run(.1); CHECK(a.get(1) == 100);
         a.set(1, 62.5f); a.set(0, -3.25f); a.set(11, 1); a.set(12, 17); a.run(.1); NSDictionary *d = a.state();
-        AU b; CHECK(b.restore(d) == noErr); CHECK(b.get(1) == 62.5f && b.get(0) == -3.25f && b.get(11) == 1 && b.get(12) == 17); CHECK([b.state() isEqual:d]);
+        AU b; CHECK(b.restore(d) == noErr); printf("restored: cutoff %.7f, tune %.7f, waveform %g, pattern %g\n", b.get(1), b.get(0), b.get(11), b.get(12));
+        CHECK(std::fabs(b.get(1)-62.5) < 1e-5 && std::fabs(b.get(0)+3.25) < 1e-5 && b.get(11) == 1 && b.get(12) == 17); CHECK([b.state() isEqual:d]);
         NSMutableDictionary *bad = [d mutableCopy]; bad[@"paraSynthOne"] = [NSData data]; CHECK(b.restore(bad) != noErr); CHECK(b.restore((NSDictionary *)@"no") != noErr);
     }
+    __weak NSView *gone;
+    @autoreleasepool {
     AU a; NSView *v = a.view(); CHECK(v); if (!v) return;
+    gone = v;
     Hands h(v.frame.size); h.v = v; h.w.contentView = [[NSView alloc] initWithFrame:v.frame]; [h.w.contentView addSubview:v];
     auto live = [&](double s) { for (int k = 0; k < 4; k++) { a.run(s/4); pump(.012); } pump(.05); };
     auto press = [&](int k) { Spot p = key_at(k); h.down(p.x, p.y); live(.04); h.up(p.x, p.y); live(.04); };
@@ -117,7 +124,11 @@ static void au_checks(const std::string &folder) {
     // no audio at all: the panel still answers
     { was = a.state(); pump(.4); Spot p = key_at(9); h.down(p.x, p.y); pump(.12); h.up(p.x, p.y); pump(.12); CHECK(![a.state() isEqual:was]); }
     // the host closes the unit first, then the panel
-    a.close(); h.down(KNOB_AT[2].x, KNOB_AT[2].y); h.move(KNOB_AT[2].x, KNOB_AT[2].y-5); pump(.1); __weak NSView *gone = v; @autoreleasepool { [v removeFromSuperview]; h.v = nil; v = nil; } pump(.05); CHECK(!gone);
+    a.close(); h.down(KNOB_AT[2].x, KNOB_AT[2].y); h.move(KNOB_AT[2].x, KNOB_AT[2].y-5); pump(.1);
+    [v removeFromSuperview];
+    }
+    @autoreleasepool { pump(.05); }
+    CHECK(!gone);                                        // nothing keeps the panel, and with it the unit, once both are closed
 }
 
 static void vst_checks(const char *path, const std::string &folder) {

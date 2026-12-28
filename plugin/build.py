@@ -46,7 +46,7 @@ def mac(test):
         run("codesign", "--force", "--sign", "-", bundle)             # Apple silicon loads nothing unsigned; this one names nobody
         print("built", bundle, flush=True)
     os.makedirs("mac", exist_ok=True)
-    package = os.path.abspath(f"mac/paraSynth One {version} for Mac.zip")
+    package = os.path.abspath(f"mac/paraSynth-One-{version}-mac.zip")
     if os.path.exists(package): os.remove(package)
     run("ditto", "-c", "-k", "--norsrc", "build/mac", package)
     if not test: return

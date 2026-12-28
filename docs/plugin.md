@@ -1,6 +1,6 @@
 # paraSynth One plugin: manual
 
-For version 1.1.1, a VST3 instrument for 64-bit Windows. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
+For version 1.1.1: a VST3 instrument for 64-bit Windows, and an Audio Unit and VST3 instrument for the Mac. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
 64 patterns of up to 16 steps.
 
 1. [Install](#1-install)
@@ -15,6 +15,8 @@ For version 1.1.1, a VST3 instrument for 64-bit Windows. It is a bass synth with
 
 ## 1. Install
 
+### Windows
+
 1. On the [project's page](https://github.com/Micr0wave3/paraSynthOne), choose **Code**, then **Download ZIP**, and unpack it.
 2. In the unpacked `plugin` folder, find the folder `paraSynth One.vst3`. Copy **the whole folder** to one of these:
 
@@ -25,9 +27,36 @@ For version 1.1.1, a VST3 instrument for 64-bit Windows. It is a bass synth with
 
 3. Have your DAW scan for plugins. The synth is listed as an instrument, **paraSynth One**, by Micr0wave3.
 
-There is no installer, and the file isn't signed. To update, close the DAW and replace the folder. To uninstall, delete it.
-
 It has been tried in REAPER 7 only. Other DAWs that load VST3 instruments should work, but nobody has checked.
+
+### Mac
+
+For macOS 11 or later, on Apple silicon and Intel.
+
+1. Download [paraSynth-One-1.1.1-mac.zip](https://github.com/Micr0wave3/paraSynthOne/raw/main/plugin/mac/paraSynth-One-1.1.1-mac.zip) and unpack it. There are two plugins in it. You need one, and both together do no harm.
+2. In the Finder, choose **Go**, then **Go to Folder**, type the folder below, and copy the plugin there. Make the folder if it isn't there.
+
+   | Plugin | For | Folder |
+   |---|---|---|
+   | `paraSynth One.component` | Logic, GarageBand and other DAWs that load Audio Units | `~/Library/Audio/Plug-Ins/Components` |
+   | `paraSynth One.vst3` | Cubase, Ableton Live, REAPER and others that load VST3 | `~/Library/Audio/Plug-Ins/VST3` |
+
+3. The plugins aren't registered with Apple, so macOS blocks them after a download. To allow them, open **Terminal**, paste the line for the one you copied, and press Return:
+
+   ```sh
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"paraSynth One.component"
+   ```
+   ```sh
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"paraSynth One.vst3"
+   ```
+
+4. Start the DAW again. In Logic and GarageBand, the synth is under **AU Instruments**, then **Micr0wave3**.
+
+The Audio Unit passes Apple's own validator, and both plugins pass this project's tests on a Mac. **Nobody has tried them in a DAW on a Mac yet**, Logic and GarageBand included.
+
+### Updating and removing
+
+There is no installer, and the files aren't signed. To update, close the DAW and replace the plugin. To uninstall, delete it.
 
 ## 2. First sound
 
@@ -66,8 +95,8 @@ The jack names along the top belong to the hardware. They do nothing here.
 | **WAVEFORM** | Click to switch |
 | **TEMPO** | Drag, or use the wheel. Click to press it |
 | **Button or key** | Click |
-| **Hold a button down** | **Right-click** it. It stays down until you click it again, with either mouse button |
-| **Window size** | Drag the window's edge |
+| **Hold a button down** | **Right-click** it. It stays down until you click it again, with either mouse button. On a Mac, a two-finger click or Control-click does the same |
+| **Window size** | Drag the window's edge. The Audio Unit's panel has one size |
 
 **Right-click is the one to remember.** Many things need one button held while you press another, and a mouse can only press one at a time.
 Where this manual says *hold*, right-click the button, do the rest, then right-click it again to let go.
@@ -247,6 +276,7 @@ tempo comes from the DAW.
 | | |
 |---|---|
 | **The DAW doesn't list it** | Check that you copied the folder `paraSynth One.vst3`, not only the file inside, and scan again. It needs a 64-bit DAW that loads VST3 |
+| **The Mac DAW doesn't list it, or says it can't be opened** | Do step 3 of the [Mac install](#mac) and start the DAW again. If Logic still leaves it out, restart the Mac |
 | **The song runs, the pattern doesn't** | Click PLAY while the song runs. If that doesn't help, set CLOCK FROM to AUTO, and check that the pattern on the display isn't empty |
 | **PLAY is lit but nothing plays** | CLOCK FROM is set to HOST and the song is stopped, or it is set to MIDI IN |
 | **The pattern stopped when I played my keyboard** | The notes took over. Click PLAY. To record into the pattern instead, click REC first |
