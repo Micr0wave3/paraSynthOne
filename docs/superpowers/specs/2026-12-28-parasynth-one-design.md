@@ -281,7 +281,7 @@ The first control board had only step buttons. The user asked for the original's
   control board rev 1.1 belong together. The lights add up to about 12 mA, about 390 mA in all.
 - **Behaviour (my call):** keys play live and record; with a step held they set its note. OCT moves the keyboard, SHIFT + OCT transposes the pattern. Lights follow the notes.
 - **Case:** 278 pairs checked, none touch. The black keys are a strip of their own, so they can be printed in black.
-- **Cost:** main parts about USD 71 instead of 69. The board price for the larger size hasn't been asked for again.
+- **Cost:** main parts about USD 71 instead of 69. Five control boards at 235 x 142 mm cost USD 22 instead of 19 (JLCPCB, 28 December 2026, green, lead-free finish), so the first order is about USD 116 before shipping and tax instead of 111. Shipping is still about USD 30.
 
 ## Acceptance checks
 
