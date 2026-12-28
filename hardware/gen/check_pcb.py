@@ -1,13 +1,14 @@
-"""Checks the routed main board. Run with KiCad's Python.
+"""Checks a routed board (check_pcb.py [main|control]). Run with KiCad's Python.
   parts, footprints and nets against the netlist; courtyards inside the outline; heights by side; connector positions;
   every GND pad reaches the plane; KiCad's rule check: 0 errors, 0 unconnected, board equal to schematic."""
 import json, os, re, subprocess, sys, tempfile
 from collections import Counter
 import pcbnew
-import placement as pl
 from gen_pcb import courtyard, mm
-from paths import KICAD_CLI, PCB
-from placement import OX, OY, W, H
+from paths import KICAD_CLI
+from pick import PCB, pl
+
+OX, OY, W, H = pl.OX, pl.OY, pl.W, pl.H
 
 OK_WARN = {"silk_over_copper", "silk_overlap", "silk_edge_clearance"}          # printed, not fatal
 errs = []

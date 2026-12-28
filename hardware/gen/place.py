@@ -1,13 +1,15 @@
-"""Places the main board: several annealing runs side by side, the best one is kept in placement_main.json.
-  place.py [seconds] [--refine]     --refine starts from the saved placement
+"""Places a board: several annealing runs side by side, the best one is kept in placement_<board>.json.
+  place.py [main|control] [seconds] [--refine]     --refine starts from the saved placement
 Run with KiCad's Python (Java does the annealing)."""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
-import dump_geom, placement as pl
+import dump_geom
+from pick import NAME, pl
 from paths import GEN
 
-OUT = os.path.join(GEN, "placement_main.json")
-GROW = {"U": 0.45, "C": 0.12, "R": 0.12, "J": 0.3, "H": 0.3}           # room for tracks and vias around parts, mm
+OUT = os.path.join(GEN, f"placement_{NAME}.json")
+GROW = {"U": 0.35, "C": 0.2, "R": 0.2, "J": 0.3, "H": 0.3}           # room for tracks and vias around parts, mm
+IRON = 0.8                                      # kept free around through-hole joints on the underside, so an iron fits, mm
 RUNS = 6
 
 
@@ -22,6 +24,7 @@ def write_input(path, start):
     for p in pl.B.parts:
         r = p["ref"]
         (x1, y1, x2, y2), pads = g[r]
+        x1, y1, x2, y2 = pl.REACH.get(r, (x1, y1, x2, y2))
         m = GROW.get(r.rstrip("0123456789"), 0.15)
         fixed = r in pl.FIXED
         sides = 0 if p["kind"] in pl.TOP_ONLY else 1 if p["kind"] in pl.BOTTOM_ONLY else 2
@@ -30,13 +33,13 @@ def write_input(path, start):
         elif start:
             x, y, rot, s = start[r]
         else:
-            x, y, rot, s = 50, 50, 0, sides % 2
+            x, y, rot, s = pl.W/2, pl.H/2, 0, sides % 2
         reg = pl.REGION.get(pl.BLOCK[r], pl.ELSEWHERE)
         w = 0 if fixed else 1.0 if p["kind"] == "TP" else 6.0
         for i, q in enumerate(pads):
             padno.setdefault((r, q[0]), i)
         th = [q for q in pads if q[5]]
-        rects = [(q[1]-q[3]/2-0.35, q[2]-q[4]/2-0.35, q[1]+q[3]/2+0.35, q[2]+q[4]/2+0.35) for q in th]
+        rects = [(q[1]-q[3]/2-IRON, q[2]-q[4]/2-IRON, q[1]+q[3]/2+IRON, q[2]+q[4]/2+IRON) for q in th]
         if len(rects) > 4:
             rects = [(min(a[0] for a in rects), min(a[1] for a in rects), max(a[2] for a in rects), max(a[3] for a in rects))]
         if p["kind"] == "HOLE":
@@ -55,7 +58,7 @@ def write_input(path, start):
 
 
 def main():
-    secs = next((float(a) for a in sys.argv[1:] if a[0] != "-"), 45)
+    secs = next((float(a) for a in sys.argv[1:] if a[0].isdigit()), 45)
     refine = "--refine" in sys.argv
     tmp = tempfile.mkdtemp(prefix="pso-place-")
     inp = os.path.join(tmp, "in.txt")

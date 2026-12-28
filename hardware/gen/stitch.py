@@ -2,11 +2,13 @@
 and a loose grid that ties the pours together. Every via keeps the board's clearances; freeroute.py calls this."""
 import math
 import pcbnew
-from placement import B, BLOCK, OX, OY, W, H
+from pick import pl
+
+B, BLOCK, OX, OY, W, H = pl.B, pl.BLOCK, pl.OX, pl.OY, pl.W, pl.H
 
 MM = pcbnew.FromMM
 SIZE, DRILL, CLEAR, HOLE = 0.55, 0.3, 0.2, 0.28
-CU = (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+CU = (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu) if pl.LAYERS == 4 else (pcbnew.F_Cu, pcbnew.B_Cu)
 NEAR = 1.6                                   # mm from pad to via that needs no extra one
 
 
@@ -34,6 +36,11 @@ class Room:
         disc, hole = pcbnew.SHAPE_CIRCLE(c, MM(SIZE/2)), pcbnew.SHAPE_CIRCLE(c, MM(DRILL/2))
         for *_, it, gnd in self.near(x, y, MM(0.8)):
             smd = it.GetClass() == "PAD" and it.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
+            if it.GetClass() == "PCB_VIA":       # by hand: collision shapes of vias fresh from an import come out empty
+                d = math.hypot(it.GetPosition().x-x, it.GetPosition().y-y)
+                if d < MM(DRILL+HOLE) or not gnd and d < MM(SIZE/2+CLEAR)+pcbnew.ToMM(it.GetWidth(pcbnew.F_Cu))*MM(1)/2:
+                    return False
+                continue
             if it.HasHole() and it.GetEffectiveHoleShape().Collide(hole, MM(HOLE)):
                 return False
             for l in CU:
@@ -65,7 +72,7 @@ def holes(b):
 def stitch(b):
     room, at = Room(b), holes(b)
     dist = lambda p, q: math.hypot(p.x-q.x, p.y-q.y)
-    boost = {p["ref"] for p in B.parts if BLOCK[p["ref"]] == "BOOST TO 14.5 V"}
+    boost = {p["ref"] for p in B.parts if BLOCK[p["ref"]] == pl.BOOST}
     beside = failed = 0
     for f in b.GetFootprints():
         for p in f.Pads():

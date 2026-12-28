@@ -1,29 +1,52 @@
-"""Routes the main board with Freerouting (Java 25, freerouting-2.6.0.jar from github.com/freerouting/freerouting).
+"""Routes a board with Freerouting (Java 25, freerouting-2.6.0.jar from github.com/freerouting/freerouting).
     set FREEROUTING_JAR=C:/tools/freerouting/freerouting-2.6.0.jar
-    freeroute.py [--passes 40] [--import board.ses]
+    freeroute.py [main|control] [--passes 40] [--import board.ses]
 Run with KiCad's Python after gen_pcb.py. Freerouting reads a pour as a plane, so the pours on the signal layers come out
-for the export and go back afterwards; In1 stays the solid GND plane and carries no tracks. GND pads reach it through vias,
+for the export and go back afterwards; on four layers In1 stays the
+solid GND plane and carries no tracks. On two layers GND is routed as tracks first, so no pad depends on the pour alone. GND pads reach it through vias,
 many of them added by stitch.py once the routes are in."""
-import os, shutil, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 import pcbnew
 import gen_pcb, stitch
-from paths import GEN, PCB
+from paths import GEN, KICAD_CLI
+from pick import NAME, PCB, pl
 
 WORK = os.path.join(GEN, "_freerouting")
 EDGE_UM, NECK_UM = 350, 150
 
 
+def starved():
+    rep = os.path.join(WORK, NAME+"-drc.json")
+    subprocess.run([KICAD_CLI, "pcb", "drc", "--severity-error", "--format", "json", "-o", rep, PCB], capture_output=True)
+    with open(rep, encoding="utf-8") as f:
+        bad = [v for v in json.load(f)["violations"] if v["type"] == "starved_thermal"]
+    return [(i["pos"]["x"], i["pos"]["y"], re.search(r"layer (\S+?);", v["description"])[1]) for v in bad for i in v["items"] if "pad" in i["description"].lower()]
+
+
+def release(b, x, y, layer, half=1.0):
+    z = pcbnew.ZONE(b)
+    z.SetIsRuleArea(True); z.SetLayer(b.GetLayerID(layer)); z.SetZoneName("no pour")
+    z.SetDoNotAllowZoneFills(True)
+    for f in (z.SetDoNotAllowTracks, z.SetDoNotAllowVias, z.SetDoNotAllowPads, z.SetDoNotAllowFootprints):
+        f(False)
+    ol = z.Outline(); ol.NewOutline()
+    for dx, dy in ((-half, -half), (half, -half), (half, half), (-half, half)):
+        ol.Append(pcbnew.VECTOR2I(pcbnew.FromMM(x+dx), pcbnew.FromMM(y+dy)))
+    b.Add(z)
+
+
 def main():
     arg = lambda k, d: sys.argv[sys.argv.index(k)+1] if k in sys.argv else d
     os.makedirs(WORK, exist_ok=True)
-    dsn, ses = os.path.join(WORK, "board.dsn"), os.path.join(WORK, "board.ses")
+    dsn, ses = os.path.join(WORK, NAME+".dsn"), os.path.join(WORK, NAME+".ses")
     b = pcbnew.LoadBoard(PCB)
     for t in list(b.GetTracks()):
         b.Delete(t)
     for z in list(b.Zones()):
-        if z.GetZoneName() in gen_pcb.POURS:
+        if z.GetZoneName() in gen_pcb.POURS or z.GetZoneName() == "no pour":
             b.Delete(z)
-    b.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
+    if pl.LAYERS == 4:
+        b.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
     if not pcbnew.ExportSpecctraDSN(b, dsn):
         raise SystemExit("DSN export failed")
     given = arg("--import", None)
@@ -50,6 +73,15 @@ def main():
     gen_pcb.pours(b)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     gen_pcb.save(b)
+    for _ in range(4):                            # a pour that grips a ground pin by one spoke is let go of; the pin has other ground
+        weak = starved()
+        if not weak:
+            break
+        for x, y, layer in weak:
+            release(b, x, y, layer)
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        gen_pcb.save(b)
+        print(f"{len(weak)} weak ground-pour connections released")
     kinds = [t.GetClass() for t in b.GetTracks()]
     print(f"board saved: {kinds.count('PCB_TRACK')} track segments, {kinds.count('PCB_VIA')} vias")
 

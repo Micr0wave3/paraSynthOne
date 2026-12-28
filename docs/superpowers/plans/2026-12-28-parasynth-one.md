@@ -141,10 +141,10 @@ references at 201, and a net has the same name on both boards, so the two netlis
 
 ### Task 12: Placement
 
-**Files:** Create `hardware/gen/placement.py` (floor plan: fixed parts, sides, regions, net weights), `hardware/gen/Place.java` (annealing), `hardware/gen/place.py`, `hardware/gen/dump_geom.py`, `hardware/gen/gen_footprints.py`, `hardware/gen/net_report.py`; output `hardware/gen/placement_main.json`
+**Files:** Create `hardware/gen/placement_main.py` (floor plan: fixed parts, sides, regions, net weights), `hardware/gen/Place.java` (annealing), `hardware/gen/place.py`, `hardware/gen/dump_geom.py`, `hardware/gen/gen_footprints.py`, `hardware/gen/net_report.py`; output `hardware/gen/placement_main.json`
 
-- [x] No overlaps; tall parts on top; trimmers, RESET, BOOT and test points on the underside; supply capacitors beside their pin and on the same side.
-- [x] `net_report.py`: the oscillator's timing node spans 10 mm or less, and only nets that go to a connector span more than 25 mm.
+- [x] No overlaps; every small part on the underside for one reflow, tall parts on top; supply capacitors beside their pin; 0.8 mm kept free around through-hole joints.
+- [x] `net_report.py`: the oscillator's timing node spans 13 mm or less, and only nets that go to a connector or to a film capacitor bank span more than 25 mm.
 
 ### Task 13: Board, routing and checks
 
@@ -153,7 +153,23 @@ references at 201, and a net has the same name on both boards, so the two netlis
 - [x] `check_pcb.py`: parts and nets equal the netlist, no tracks on the ground plane layer, KiCad's rule check has 0 errors and 0 unconnected, board equals schematic.
 - [x] Look at renders of both sides and at the copper of each layer. Commit and push.
 
-## Stage 2c: Control board layout, then gerbers and BOM
+## Stage 2c: Control board layout
 
-Not started. Its solder joints face the main board: keep pot, encoder and jack pins (about 2 mm) away from the
-main board's 7.5 to 7.7 mm parts. The connector positions are fixed by `placement.FIXED`.
+### Task 14: Panel and fit
+
+**Files:** Create `hardware/gen/placement_control.py`, `hardware/gen/pick.py`, `hardware/gen/check_fit.py`, `hardware/gen/template_2layer.kicad_pcb`
+
+**Produces:** every layout script takes `main` or `control`; `placement_control.MAIN_AT` is the main board's corner under the control board.
+
+- [x] `check_fit.py`: 120 connector pins meet with the same net, spacer holes line up, no panel part collides or covers a socket joint, and no main-board part reaches the control board's pins.
+
+### Task 15: Place, route, check
+
+**Output:** `hardware/control/parasynth_control.kicad_pcb`
+
+- [x] `check_pcb.py control` passes as for the main board: 0 errors, 0 unconnected, equal to the schematic.
+- [x] Look at renders. Commit and push.
+
+## Stage 2d: Gerbers, stencils and BOM
+
+Not started. Before ordering, compare a real SJ1-3533NG jack with its footprint.

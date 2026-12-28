@@ -6,6 +6,7 @@ public class Place {
     static int n; static String[] ref; static double[][] cy; static double[][][] pad; static int[][] padNet;   // cy: courtyard
     static double[][][] opp;                                  // what a part blocks on the other side (through-hole pads)
     static int[] sides; static boolean[] fixed; static double[][] reg; static double[] regW;
+    static double[] bx;                                       // box around all of a part's shapes, for a quick test
     static double[] x, y; static int[] rot, side;
     static double[][] px, py; static double[][][] shape;      // absolute pads; shapes {side, x1, y1, x2, y2}
     static int nets; static double[] nw; static int[][] netPart, netPad; static double[] netCost;
@@ -24,9 +25,12 @@ public class Place {
         for (int k = 0; k < pad[i].length; k++) { double[] p = tf(pad[i][k][0], pad[i][k][1], rot[i], side[i]); px[i][k] = x[i]+p[0]; py[i][k] = y[i]+p[1]; }
         double[][] s = new double[1+opp[i].length][]; s[0] = rect(cy[i], i, side[i]);
         for (int k = 0; k < opp[i].length; k++) s[k+1] = rect(opp[i][k], i, 1-side[i]);
-        shape[i] = s;
+        shape[i] = s; double a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+        for (double[] q : s) { a = Math.min(a, q[1]); b = Math.min(b, q[2]); c = Math.max(c, q[3]); d = Math.max(d, q[4]); }
+        bx[4*i] = a; bx[4*i+1] = b; bx[4*i+2] = c; bx[4*i+3] = d;
     }
     static double pair(int i, int j) {
+        if (fixed[i] && fixed[j]) return 0;                   // check_fit.py and the rule check judge those
         double c = 0;
         for (double[] a : shape[i]) for (double[] b : shape[j]) if (a[0] == b[0]) {
             double dx = Math.min(a[3], b[3])-Math.max(a[1], b[1]), dy = Math.min(a[4], b[4])-Math.max(a[2], b[2]);
@@ -34,7 +38,11 @@ public class Place {
         }
         return c;
     }
-    static double overlap(int i) { double c = 0; for (int j = 0; j < n; j++) if (j != i) c += pair(i, j); return c; }
+    static double overlap(int i) {
+        double c = 0, x1 = bx[4*i], y1 = bx[4*i+1], x2 = bx[4*i+2], y2 = bx[4*i+3];
+        for (int j = 0, k = 0; j < n; j++, k += 4) if (bx[k] < x2 && x1 < bx[k+2] && bx[k+1] < y2 && y1 < bx[k+3] && j != i) c += pair(i, j);
+        return c;
+    }
     static double edge(int i) {
         if (fixed[i]) return 0; double c = 0;
         for (double[] a : shape[i]) c += Math.max(0, EDGE-a[1])+Math.max(0, EDGE-a[2])+Math.max(0, a[3]-W+EDGE)+Math.max(0, a[4]-H+EDGE);
@@ -69,7 +77,7 @@ public class Place {
         Iterator<String> it = Files.readAllLines(Path.of(a[0])).iterator(); Scanner s;
         double secs = Double.parseDouble(a[2]); Random R = new Random(Long.parseLong(a[3])); boolean warm = a.length > 4;
         s = new Scanner(it.next()); s.useLocale(Locale.ROOT); W = s.nextDouble(); H = s.nextDouble(); n = s.nextInt(); nets = s.nextInt(); int nn = s.nextInt();
-        ref = new String[n]; cy = new double[n][4]; pad = new double[n][][]; padNet = new int[n][]; opp = new double[n][][]; sides = new int[n]; fixed = new boolean[n];
+        ref = new String[n]; bx = new double[4*n]; cy = new double[n][4]; pad = new double[n][][]; padNet = new int[n][]; opp = new double[n][][]; sides = new int[n]; fixed = new boolean[n];
         reg = new double[n][4]; regW = new double[n]; x = new double[n]; y = new double[n]; rot = new int[n]; side = new int[n]; px = new double[n][]; py = new double[n][]; shape = new double[n][][];
         nw = new double[nets]; for (int k = 0; k < nets; k++) nw[k] = Double.parseDouble(it.next());
         List<List<int[]>> np = new ArrayList<>(); for (int k = 0; k < nets; k++) np.add(new ArrayList<>());
@@ -89,9 +97,9 @@ public class Place {
         nearOf = new int[n][]; for (int i = 0; i < n; i++) nearOf[i] = no.get(i).stream().mapToInt(q -> q).toArray();
         int[] mov = java.util.stream.IntStream.range(0, n).filter(i -> !fixed[i]).toArray();
         for (int i = 0; i < n; i++) refresh(i);
-        long t0 = System.nanoTime(); double T0 = warm ? 1.5 : 60, T1 = 0.03, f = 0, T = T0, lam = 1, range = 50; long moves = 0;
+        long t0 = System.nanoTime(); double T0 = warm ? 1.5 : 60, T1 = 0.03, f = 0, T = T0, lam = 1, range = 50, wide = Math.max(W, H)/2; long moves = 0;
         while (f < 1) {
-            if ((moves & 255) == 0) { f = (System.nanoTime()-t0)/1e9/secs; T = T0*Math.pow(T1/T0, Math.min(1, f)); lam = (warm ? 8 : 0.6)*Math.pow(warm ? 6 : 80, Math.min(1, f)); range = Math.max(0.3, (warm ? 6 : 50)*Math.pow(1-Math.min(1, f), 1.6)); }
+            if ((moves & 255) == 0) { f = (System.nanoTime()-t0)/1e9/secs; T = T0*Math.pow(T1/T0, Math.min(1, f)); lam = (warm ? 8 : 0.6)*Math.pow(warm ? 6 : 80, Math.min(1, f)); range = Math.max(0.3, (warm ? 6 : wide)*Math.pow(1-Math.min(1, f), 1.6)); }
             moves++;
             int i = mov[R.nextInt(mov.length)], j = -1; double ox = x[i], oy = y[i], jx = 0, jy = 0; int or = rot[i], os = side[i];
             int kind = R.nextInt(20);

@@ -1,7 +1,6 @@
 """Prints the spread (box around the pads) of the nets that must stay short, longest first."""
 import pcbnew
-import placement as pl
-from paths import PCB
+from pick import PCB, pl
 
 b = pcbnew.LoadBoard(PCB)
 pads = {}

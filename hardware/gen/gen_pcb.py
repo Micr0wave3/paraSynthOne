@@ -1,17 +1,17 @@
-"""Writes the main board: outline, footprints with their nets and symbol links, placement, pours, silkscreen.
+"""Writes a board (gen_pcb.py [main|control]): outline, footprints with their nets and symbol links, placement, pours, silkscreen.
 Nets come from the drawn schematic's own netlist (kicad-cli), so board and schematic can't drift apart.
 Run with KiCad's Python, after gen_sch.py and place.py."""
 import json, math, os, re, subprocess, tempfile, uuid
 import pcbnew
-import placement as pl, sexp
+import sexp
 from kilib import fp_dir
-from paths import GEN, KICAD_CLI, PCB
-from placement import OX, OY, W, H, R_CORNER
+from paths import GEN, KICAD_CLI
+from pick import NAME, PCB, pl
 from schlib import _ns
 from sexp import find, find1
 
 SCH, PRO = PCB[:-3]+"sch", PCB[:-3]+"pro"
-B = pl.B
+B, OX, OY, W, H, R_CORNER = pl.B, pl.OX, pl.OY, pl.W, pl.H, pl.R_CORNER
 mm = pcbnew.ToMM
 V = lambda x, y: pcbnew.VECTOR2I(pcbnew.FromMM(OX+x), pcbnew.FromMM(OY+y))
 
@@ -70,7 +70,7 @@ def zone(b, net, layer, pts, priority=0, name=""):
 
 
 FULL = [(-1, -1), (W+1, -1), (W+1, H+1), (-1, H+1)]
-POURS = {"GND top": pcbnew.F_Cu, "GND In2": pcbnew.In2_Cu, "GND back": pcbnew.B_Cu}
+POURS = {"GND top": pcbnew.F_Cu, "GND back": pcbnew.B_Cu, **({"GND In2": pcbnew.In2_Cu} if pl.LAYERS == 4 else {})}
 
 
 def pours(b):
@@ -121,10 +121,10 @@ def silkscreen(b, fps):
         b.Delete(t); missed.append(s)
 
     for side in (False, True):
-        label("paraSynth One  main  rev 1.0", 50, 50, 1.2, side, True, 14.9)
+        label(pl.TITLE, W/2, H/2, 1.0 if side else 1.2, side, True, 14.9)
     for ref, name in LABELS.items():
         f = fps[ref]; q = courtyard(f)
-        label(name, (q[0]+q[2])/2, (q[1]+q[3])/2, 0.9, f.IsFlipped(), reach=6)
+        label(name, (q[0]+q[2])/2, (q[1]+q[3])/2, 0.9, f.IsFlipped(), reach=6 if ref[:2] == "TP" else 14)
     hidden = 0
     for p in sorted(B.parts, key=lambda p: ("UJQDL".find(p["ref"][0])+9) % 9):
         f = fps[p["ref"]]; r = f.Reference()
@@ -145,7 +145,7 @@ def silkscreen(b, fps):
 
 
 LABELS = {p["ref"]: p["value"].replace("_", " ") for p in B.parts if p["kind"] in ("TP",)}
-LABELS.update({p["ref"]: p["name"] or p["value"] for p in B.parts if p["kind"] in ("TINYBTN", "TRIM10k", "TRIM100k", "PINS2", "PINS5", "HEADER40")})
+LABELS.update({p["ref"]: p["name"] or p["value"] for p in B.parts if p["kind"] in ("TINYBTN", "TRIM10k", "TRIM100k", "PINS2", "PINS5", "HEADER40", "SOCKET40", "BUTTON", "JACK", "SLIDER", "ENCODER", "USBC", "OLED", "POT10k", "POT50k", "POT2x50k")})
 
 
 def look(path):
@@ -165,12 +165,12 @@ def save(b):
 
 
 def build():
-    b = pcbnew.LoadBoard(os.path.join(GEN, "template.kicad_pcb"))
+    b = pcbnew.LoadBoard(os.path.join(GEN, "template.kicad_pcb" if pl.LAYERS == 4 else "template_2layer.kicad_pcb"))
     outline(b)
     pins, nets = netlist(), {}
     for name in sorted(set(pins.values())):
         nets[name] = pcbnew.NETINFO_ITEM(b, name); b.Add(nets[name])
-    where = json.load(open(os.path.join(GEN, "placement_main.json")))
+    where = json.load(open(os.path.join(GEN, f"placement_{NAME}.json")))
     fps = {}
     for p in B.parts:
         lib, name = p["fp"].split(":")
@@ -191,7 +191,8 @@ def build():
                 pad.SetNet(nets[n])
         put(fp, *where[p["ref"]])
         fps[p["ref"]] = fp
-    zone(b, nets["GND"], pcbnew.In1_Cu, FULL, 0, "GND plane")
+    if pl.LAYERS == 4:
+        zone(b, nets["GND"], pcbnew.In1_Cu, FULL, 0, "GND plane")
     pours(b)
     silkscreen(b, fps)
     b.SetFileName(PCB)

@@ -22,6 +22,7 @@ follows the DAW's clock, and adds no audible computer noise.
 
 ## Goals
 
+- Small parts on one side of each board, for a single hot-plate reflow per board.
 - All original sound controls: tune, waveform, cutoff, resonance, env mod, decay, accent, volume.
 - Extended acid controls: filter FM, accent decay, slide time, wider resonance range.
 - Built-in analog overdrive with a drive knob.
@@ -122,8 +123,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
   and their shift registers, screen, every jack, the USB-C socket, and the protection parts and MIDI
   isolator next to their jacks.
 - **Main board:** at most 100 x 100 mm, four layers with an unbroken ground plane. Carries the power
-  supply, controller, DAC, all sound circuits and the headphone driver, on both sides. Main parts are
-  estimated to cover about 30% of its two-sided area. Exceeding 100 mm on either side triples its price, so
+  supply, controller, DAC, all sound circuits and the headphone driver: small parts on the underside, tall ones on top. Exceeding 100 mm on either side triples its price, so
   if placement fails, circuits move to the control board before the main board grows.
 - **Between them (my call):** three 40-pin connectors and screw spacers, about 11 mm apart. One connector is
   digital and two are analog. Every audio and control-voltage line has a ground pin beside it, USB data runs
@@ -207,17 +207,32 @@ The datasheet check before layout forced these part changes. Each one was simula
 
 SLIDE TIME having one section is why CV OUT now follows the slide through the controller.
 
-Main board: 100 x 100 mm, four layers. Parts on both sides, everything tall on top. Solid ground plane on the second
-layer. The boost converter and the controller are on the left, away from the oscillator, filter and VCA on the right.
-The three 40-pin connectors are on the left, top and bottom edges and off centre, so the boards join only one way.
+**One reflow per board.** Small parts sit on one side of each board, so they can be soldered on a hot plate while the
+other side is still bare.
+
+| Board | Reflow first | By hand afterwards |
+|---|---|---|
+| Main, 100 x 100 mm, 4 layers | Underside: every chip, resistor, ceramic capacitor, coil, trimmer and small button | Top: film and electrolytic capacitors, three pin headers, debug and bench pins |
+| Control, 235 x 120 mm, 2 layers | Front: chips, resistors, lights, the 28 panel buttons, USB-C | Front: pots, encoder, waveform switch, jacks, display. Underside, last: three sockets |
+
+USB-C also has four shell legs in holes: check them after the reflow and add solder by hand if needed.
+
+**Connectors.** Digital on the main board's left edge, knob voltages along its top edge, audio and CV on its right edge.
+No knob or audio wire crosses the step buttons, and the boards join only one way (`hardware/gen/check_fit.py`).
+
+**Panel,** rear to front: jacks and USB-C; TUNE, CUTOFF, RESONANCE, ENV MOD, DECAY, ACCENT and the display; SLIDE TIME,
+FILTER FM, SAW / SQUARE, ACC DECAY, DRIVE, encoder and VOLUME; twelve function keys; sixteen steps in fours.
+
+**To check on a real part before ordering boards:** the SJ1-3533NG jack. Its datasheet couldn't be downloaded, so its
+position relies on KiCad's footprint for that exact part.
 
 ## Testing by section
 
 The main board has a 5 V test input, so its power supply and controller can be checked on the bench before
 the control board is attached. The sound sections need the knobs, so they are tested with the boards joined;
 their test points are on the main board's underside, reachable with the case base off. Every section has
-its own 2.2 ohm supply link and labelled test points. The link is fitted when the section is built, and the
-voltage across it shows the section's current (22 mV is 10 mA). The build guide gives an expected
+its own 2.2 ohm supply link and labelled test points. The small parts go on in one reflow, so leave the links off
+the paste step and fit them by hand, one section at a time. The voltage across a link shows the section's current (22 mV is 10 mA). The build guide gives an expected
 voltage or waveform for each before moving on: power, controller, oscillator, slide, filter,
 envelopes and accent, VCA, drive, outputs.
 
