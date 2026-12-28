@@ -11,7 +11,8 @@ SIDES = ["F.Paste", "B.Paste", "F.SilkS", "B.SilkS", "F.Mask", "B.Mask", "Edge.C
 
 
 def cli(*a):
-    r = subprocess.run([KICAD_CLI, "pcb", "export", *a], capture_output=True, text=True)
+    with tempfile.TemporaryDirectory() as own:                       # KiCad gives every STEP export the same temporary name in the current folder
+        r = subprocess.run([KICAD_CLI, "pcb", "export", *a], capture_output=True, text=True, cwd=own)
     if r.returncode:
         raise SystemExit(" ".join(a[:2])+":\n"+r.stdout+r.stderr)
     return r.stdout+r.stderr

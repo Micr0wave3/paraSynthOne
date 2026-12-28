@@ -122,9 +122,13 @@ def silkscreen(b, fps):
 
     for side in (False, True):
         label(pl.TITLE, W/2, H/2, 1.0 if side else 1.2, side, True, 14.9)
+    for p in B.parts:                             # headers that a wrong guess would damage: every pin gets its name
+        for num, name in PIN_NAMES.get(p["kind"], {}).items():
+            at = next(a for a in fps[p["ref"]].Pads() if a.GetNumber() == num).GetPosition()
+            label(name, mm(at.x)-OX, mm(at.y)-OY, 0.9, reach=5)
     for ref, name in LABELS.items():
         f = fps[ref]; q = courtyard(f)
-        label(name, (q[0]+q[2])/2, (q[1]+q[3])/2, 0.9, f.IsFlipped(), reach=6 if ref[:2] == "TP" else 14)
+        label(name, (q[0]+q[2])/2, (q[1]+q[3])/2, 0.9, f.IsFlipped(), reach=6 if ref[:2] == "TP" or name in PLAIN.values() else 14)
     hidden = 0
     for p in sorted(B.parts, key=lambda p: ("UJQDL".find(p["ref"][0])+9) % 9):
         f = fps[p["ref"]]; r = f.Reference()
@@ -144,8 +148,12 @@ def silkscreen(b, fps):
     print(f"silkscreen: {hidden} references had no room" + (f", no room for {missed}" if missed else ""))
 
 
-LABELS = {p["ref"]: p["value"].replace("_", " ") for p in B.parts if p["kind"] in ("TP",)}
-LABELS.update({p["ref"]: p["name"] or p["value"] for p in B.parts if p["kind"] in ("TINYBTN", "TRIM10k", "TRIM100k", "PINS2", "PINS5", "HEADER40", "SOCKET40", "BUTTON", "JACK", "SLIDER", "ENCODER", "USBC", "OLED", "POT10k", "POT50k", "POT2x50k")})
+# test points and trimmers whose net name means nothing, or is also a resistor's number
+PLAIN = {"R5": "5.33V", "R6": "6V AUDIO", "R6O": "6V OSC", "R6E": "6V ENV", "T_FB": "RESONANCE", "T_VTRIM": "VCA NULL"}
+PIN_NAMES = {"PINS2": {"1": "+5V", "2": "GND"}, "PINS5": {"1": "3V3", "2": "DIO", "3": "CLK", "4": "GND", "5": "RST"},
+             "OLED": {"1": "GND", "2": "VCC", "3": "SCL", "4": "SDA"}}
+LABELS = {p["ref"]: PLAIN.get(p["value"], p["value"].replace("_", " ")) for p in B.parts if p["kind"] in ("TP",)}
+LABELS.update({p["ref"]: PLAIN.get(p["name"], p["name"] or p["value"]) for p in B.parts if p["kind"] in ("TINYBTN", "TRIM10k", "TRIM100k", "PINS2", "PINS5", "HEADER40", "SOCKET40", "BUTTON", "JACK", "SLIDER", "ENCODER", "USBC", "OLED", "POT10k", "POT50k", "POT2x50k")})
 
 
 def look(path):

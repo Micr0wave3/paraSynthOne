@@ -25,8 +25,8 @@ the part and its `_labels` file together as one object and give the labels the s
 
 ## Checks
 
-`gen_case.py` compares 223 pairs of pieces: every printed part against both boards and every other part, buttons and encoder pressed,
-the switch at both ends, and the boards on their way down into the tray. None touch. `check_stl.py` confirms every file is a closed solid that fits the bed.
+`gen_case.py` compares 231 pairs of pieces: every printed part against both boards and every other part, buttons and encoder pressed,
+the switch at both ends, and the boards on their way into the tray and into the lid. None touch. `check_stl.py` confirms every file is a closed solid that fits the bed.
 
 Nothing has been printed yet. The gaps (0.3 mm around buttons, 0.15 mm in knob bores) suit a tuned printer. **Print one `knob_pot` and
 `buttons_3` first** and see that they fit before printing the rest.

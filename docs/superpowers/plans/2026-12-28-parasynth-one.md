@@ -6,7 +6,7 @@
 
 **Architecture:** Circuit values live in one Python file, used by both the simulations and the netlist, so what is simulated is what is built. Generators write the KiCad schematic and boards from the netlist; Freerouting routes them; kicad-cli checks them. Pure firmware logic is tested on the PC.
 
-**Tech Stack:** KiCad 10.0.7 (bundled Python, numpy, `ngspice.dll`), Freerouting 2.6 + Java 25, Python 3.12 + CadQuery, C with the Arm GNU compiler (needs the user's OK to download).
+**Tech Stack:** KiCad 10.0.7 (bundled Python, numpy, `ngspice.dll`), Freerouting 2.6 + Java 25, Python 3.12 + CadQuery, C with the Arm GNU compiler.
 
 **Spec:** `docs/superpowers/specs/2026-12-28-parasynth-one-design.md`
 
@@ -172,4 +172,17 @@ references at 201, and a net has the same name on both boards, so the two netlis
 
 ## Stage 2d: Gerbers, stencils and BOM
 
-Not started. Before ordering, compare a real SJ1-3533NG jack with its footprint.
+- [x] Every footprint has a 3D model (`check_models.py`); STEP of both boards and of the pair (`make_outputs.py`, `join_boards.py`).
+- [x] Gerbers and stencils in `hardware/fab`, priced parts lists in `hardware/parts` (`bom.py`).
+
+## Stage 3: Firmware
+
+- [x] Sequencer, MIDI, clock, CV, tuning, storage and panel as portable C, tested on the PC (`firmware/test/test_logic.c`).
+- [x] Chip layer and USB MIDI; the built program runs in an emulator (`firmware/test/test_firmware.c`).
+- [ ] Runs on a real board.
+
+## Stage 4: Case, guides, release
+
+- [x] Case, knobs and caps (`gen_case.py`): closed solids, fit the bed, no contact with the boards or each other.
+- [x] Build and user guides, README.
+- [ ] Test prints; first board built and measured.

@@ -130,7 +130,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
   as a pair with ground on both sides, and connectors are placed so the boards can't be joined the wrong way round.
 - Both boards are green, hidden inside the case **(my call)**. The gap between them is 11 mm; the tallest
   main-board part is 7.7 mm. Trimmers sit on the main board's underside and are reached through holes in the case base.
-- **Case:** 241 x 126 mm, about 30 mm thick without knobs (target). Printed top shell, bottom shell, knobs and
+- **Case:** 241 x 126 mm, about 30 mm thick without knobs. Printed lid, jack cover, tray, knobs and
   translucent button caps. Screwed into heat-set inserts. No supports needed on visible faces.
 - **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would make the
   case much thicker still. MIDI uses the standard TRS type A pinout, so 5-pin DIN gear needs a cheap adapter.
@@ -166,6 +166,7 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 | Five control boards, 235 x 120 mm, two layers | 19 |
 | **Total before shipping and tax** | **111** |
 | Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
+| Two paste stencils | not priced |
 | Parts shipping and any import tax | not priced |
 
 One synth uses about USD 51 of the main parts; the rest is spares from minimum quantities. Counts
@@ -223,8 +224,23 @@ No knob or audio wire crosses the step buttons, and the boards join only one way
 **Panel,** rear to front: jacks and USB-C; TUNE, CUTOFF, RESONANCE, ENV MOD, DECAY, ACCENT and the display; SLIDE TIME,
 FILTER FM, SAW / SQUARE, ACC DECAY, DRIVE, encoder and VOLUME; twelve function keys; sixteen steps in fours.
 
-**To check on a real part before ordering boards:** the SJ1-3533NG jack. Its datasheet couldn't be downloaded, so its
-position relies on KiCad's footprint for that exact part.
+## Results of the 3D, order and case stage
+
+- **Every part has a 3D model.** Ten were missing and are drawn from the makers' dimensions (`hardware/gen/gen_models.py`). STEP files of each board and of
+  the two joined are in `hardware/step`.
+- **The jack is settled.** The SJ1-3533NG drawing was found after all, and KiCad's footprint matches it.
+- **The display's connector was the wrong way round.** The module's drawing puts GND at the front. The connector was turned and the control board routed again.
+- **The encoder is taller than its footprint's name says:** its shaft ends 24.5 mm above the board, not 20. Its knob is made for that.
+- **RESONANCE turns unevenly (my call to keep).** The only upright dual 50k pot in stock has an audio taper. Half a turn gives about 15% resonance,
+  and self-oscillation starts at about 92% of the turn. A linear one fits the same holes, if one is found.
+- **Case:** 29.5 mm at the playing surface, 34 mm over the jacks. Tray, lid and a cover over the jacks, held by four screws from below. 231 pairs of parts
+  checked, none touch. Buttons are translucent caps on printed springs, one strip per four steps, with the light inside each cap.
+
+## Results of the firmware stage
+
+Settled while writing: SLIDE belongs to the note that slides away, as on the original; notes run from C1 to C5, and any beyond, including through TUNE, move by
+octaves; the oscillator's own scale is about 14 semitones per volt, so the tuning table converts it, and CV OUT is separately 1 V per octave. CV OUT and CV IN each
+have a calibration. Patterns are appended to a log in flash, so saving never interrupts playing.
 
 ## Testing by section
 

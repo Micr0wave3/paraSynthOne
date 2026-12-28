@@ -12,7 +12,7 @@ for board, scale in (("main", "1.9"), ("control", "1.15")):
     if os.path.exists(pcb):
         JOBS += [["export", "pdf", "--layers", f"{s}.Fab,{s}.CrtYd,Edge.Cuts", "--sketch-pads-on-fab-layers", "--mode-single", "--black-and-white", "--scale", scale,
                   *(["--mirror"] if s == "B" else []), "-o", out("assembly", f"{board}_{n}.pdf"), pcb] for s, n in (("F", "top"), ("B", "underside"))]
-        JOBS += [["render", "--side", s, "-w", w, "--height", h, "-o", out("images", f"{board}_{n}.png"), pcb] for s, n in (("top", "top"), ("bottom", "underside"))]
+        JOBS += [["render", "--side", s, "--zoom", "1" if board == "main" else "1.85", "-w", w, "--height", h, "-o", out("images", f"{board}_{n}.png"), pcb] for s, n in (("top", "top"), ("bottom", "underside"))]
 
 
 def run(a):

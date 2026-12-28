@@ -128,7 +128,7 @@ def tray():
     place = json.load(open(os.path.join(GEN, "placement_main.json")))
     for ref, label, d in (("RV1", None, 4.0), ("RV2", None, 4.0), ("SW1", "RESET", 3.0), ("SW2", "BOOT", 3.0)):
         x, y = place[ref][0]+pc.MAIN_AT[0], place[ref][1]+pc.MAIN_AT[1]
-        label = label or {"T_FB": "RESONANCE", "T_VTRIM": "ACCENT"}.get(pm.PARTS[ref]["name"], pm.PARTS[ref]["name"])
+        label = label or {"T_FB": "RESONANCE", "T_VTRIM": "VCA NULL"}.get(pm.PARTS[ref]["name"], pm.PARTS[ref]["name"])
         t = t.cut(cyl(x, y, d, Z_BOT-1, FLOOR+1)).cut(text(label, 3.0, x, y+5, Z_BOT, up=False, depth=0.4))
     for x0 in (22, 178):                                             # air for the regulators
         for i in range(6):
@@ -336,6 +336,7 @@ def check(p, tmp):
     jobs = [(files[n], fb, n+" and the boards", still) for n in names]
     jobs += [(files[a], files[b], f"{a} and {b}", still) for i, a in enumerate(names) for b in names[:i]]
     jobs += [(files["tray"], fb, f"tray and the boards on their way down, {dz} mm up", (0, 0, dz)) for dz in (3, 8, 14)]
+    jobs += [(files[n], fb, f"{n} and the boards going into the lid, {dz} mm to go", (0, 0, -dz)) for n in ("lid", "bar") for dz in (2, 5, 9, 14)]
     jobs += [(files[q], files[n], f"pressed {n} and {q}", (0, 0, -0.35)) for n in names if n.startswith("buttons") for q in ("lid", "tray")]
     jobs += [(files["lid"], files["switch_cap"], "switch cap at the right and the lid", (2, 0, 0)),
              (files["lid"], files["knob TEMPO / VALUE"], "pressed encoder knob and the lid", (0, 0, -1.5))]
@@ -399,7 +400,7 @@ def picture(which):
     p = {n: cq.importers.importStep(os.path.join(OUT, n+".step")) for n in MAKE}
     put = placed(p)
     col = lambda k: CAP_C if k.startswith("buttons") else KNOB_C if k.startswith("knob") or k == "switch_cap" else BAR_C if k == "bar" else CASE_C
-    f = lambda n: os.path.join(OUT, f"picture_{n}.png")
+    f = lambda n: os.path.join(HW, "..", "docs", "images", f"case_{n}.png")
     mid = (W/2, -H/2, 0)
     if which == "exploded":
         up = lambda n, k: -45 if n == "tray" else 95 if k.startswith("knob") else 62 if n == "bar" else 45 if n == "lid" else 26
