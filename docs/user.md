@@ -13,7 +13,7 @@ sound is muted, then shows the pattern and the tempo. Press **PLAY**: pattern A1
 | FILTER FM | The oscillator moves the filter's cutoff |
 | ACC DECAY | Decay of accented notes. Fully down is the original's behaviour |
 | DRIVE | Clean when fully down |
-| SAW / SQR | The waveform |
+| WAVEFORM | Saw on the left, square on the right |
 | VOLUME | Line and headphones together |
 
 ## Patterns

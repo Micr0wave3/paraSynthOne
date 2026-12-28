@@ -134,7 +134,8 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
   translucent button caps. Screwed into heat-set inserts. No supports needed on visible faces.
 - **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would make the
   case much thicker still. MIDI uses the standard TRS type A pinout, so 5-pin DIN gear needs a cheap adapter.
-- **Colours (my call):** dark case, blue lights, chosen because about 99 blue LEDs should be left over.
+- **Look (changed at the user's request, 2026-12-28):** closer to the original: silver case with black print, dials in dark rings, fluted silver knobs, slim keys
+  with a round light above each, upper keys in black blocks. No original branding. Lights stay blue because about 99 blue LEDs should be left over.
 
 ## Parts already on hand
 
