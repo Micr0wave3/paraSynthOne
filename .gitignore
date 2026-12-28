@@ -4,3 +4,4 @@ __pycache__/
 *-backups/
 *.kicad_prl
 _freerouting/
+*_labels.step

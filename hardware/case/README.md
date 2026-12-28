@@ -1,0 +1,32 @@
+# Case, knobs and button caps
+
+Written by `hardware/gen/gen_case.py` (CadQuery). 241 x 126 mm, 29.5 mm thick at the playing surface, 34 mm at the raised strip over the jacks.
+The STL files already lie the way they print, with no supports. The STEP files are in the assembled position and line up with
+`hardware/step/parasynth_boards.step`.
+
+| File | Print | Material | Notes |
+|---|---|---|---|
+| `tray` | 1 | dark PETG or PLA | floor down |
+| `lid` | 1 | same | face down |
+| `bar` | 1 | same | cover over the jacks, face down |
+| `lid_labels`, `bar_labels` | 1 each | white | optional: the lettering, for a two-colour printer |
+| `buttons_1` to `buttons_4` | 1 each | clear or natural PETG | `buttons_3` has only a lower row. PLA springs crack sooner |
+| `knob_pot` | 9 | light | face down |
+| `knob_dual` | 1 | light | only for RESONANCE, whose shaft is 5 mm longer |
+| `knob_encoder` | 1 | light | TEMPO |
+| `switch_cap` | 1 | light | SAW / SQUARE |
+
+0.2 mm layers, 3 walls, 20% infill. Every piece fits a 256 x 256 mm bed.
+
+**Lettering.** With one colour the letters are 0.5 mm deep grooves: print them as they are, or fill them with paint. With two colours, load
+the part and its `_labels` file together as one object and give the labels the second colour.
+
+**Also needed:** 4 M3 heat-set inserts (4 mm long, for a 4.0 mm hole), 4 M3 x 12 mm countersunk screws, 4 stick-on feet up to 10 mm across.
+
+## Checks
+
+`gen_case.py` compares 223 pairs of pieces: every printed part against both boards and every other part, buttons and encoder pressed,
+the switch at both ends, and the boards on their way down into the tray. None touch. `check_stl.py` confirms every file is a closed solid that fits the bed.
+
+Nothing has been printed yet. The gaps (0.3 mm around buttons, 0.15 mm in knob bores) suit a tuned printer. **Print one `knob_pot` and
+`buttons_3` first** and see that they fit before printing the rest.

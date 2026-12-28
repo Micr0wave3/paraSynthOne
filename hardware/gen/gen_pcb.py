@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, tempfile, uuid
 import pcbnew
 import sexp
 from kilib import fp_dir
-from paths import GEN, KICAD_CLI
+from paths import GEN, HW, KICAD_CLI
 from pick import NAME, PCB, pl
 from schlib import _ns
 from sexp import find, find1
@@ -164,6 +164,19 @@ def save(b):
     look(PCB)
 
 
+def models(fp, name, kind):
+    """Own 3D models (gen_models.py) where KiCad has none or one of another height."""
+    own = {"BUTTON": "SW_Push_6x6mm_H8.5mm", "OLED": "OLED_0.91in_HS91L02W2C01"}.get(kind, name)
+    if not os.path.exists(os.path.join(HW, "parasynth.3dshapes", own+".step")):
+        return
+    if kind != "OLED":                            # the display comes on top of its pin header
+        fp.Models().clear()
+    m = pcbnew.FP_3DMODEL()
+    m.m_Filename = f"${{KIPRJMOD}}/../parasynth.3dshapes/{own}.step"
+    m.m_Show = True
+    fp.Add3DModel(m)
+
+
 def build():
     b = pcbnew.LoadBoard(os.path.join(GEN, "template.kicad_pcb" if pl.LAYERS == 4 else "template_2layer.kicad_pcb"))
     outline(b)
@@ -176,6 +189,7 @@ def build():
         lib, name = p["fp"].split(":")
         fp = pcbnew.FootprintLoad(fp_dir(lib), name)
         fp.SetFPID(pcbnew.LIB_ID(lib, name)); fp.SetReference(p["ref"]); fp.SetField("Description", p["desc"]); fp.SetValue(p["value"])
+        models(fp, name, p["kind"])
         unit = min(p["units"])
         key = "sym"+p["ref"]+(f".{unit}" if unit > 1 else "")
         fp.SetPath(pcbnew.KIID_PATH("/"+str(uuid.uuid5(_ns, B.name+key))))
@@ -189,6 +203,9 @@ def build():
             n = pins.get((p["ref"], pad.GetNumber()))
             if n:
                 pad.SetNet(nets[n])
+        if p["desc"] == "Section link":           # soldered by hand, one section at a time: no paste
+            for pad in fp.Pads():
+                ls = pad.GetLayerSet(); ls.RemoveLayer(pcbnew.F_Paste); pad.SetLayerSet(ls)
         put(fp, *where[p["ref"]])
         fps[p["ref"]] = fp
     if pl.LAYERS == 4:

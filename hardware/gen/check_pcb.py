@@ -48,7 +48,10 @@ if not os.path.exists(rep):
     sys.exit(f"the rule check did not run: {r.stdout} {r.stderr}")
 d = json.load(open(rep, encoding="utf-8"))
 groups = {}
+links = {p["ref"] for p in pl.B.parts if p["desc"] == "Section link"}         # soldered last, by hand: gen_pcb takes their paste away on purpose
 for v in d["violations"]+d["schematic_parity"]:
+    if v["type"] == "lib_footprint_mismatch" and all(i["description"].split()[-1] in links for i in v["items"]):
+        continue
     groups.setdefault((v["severity"], v["type"]), []).append(v)
 for (sev, kind), vs in sorted(groups.items()):
     line = f"{sev} {kind} x{len(vs)}, e.g. {vs[0]['description'][:110]}: " + "; ".join(i["description"][:70]+f" at {i['pos']['x']-OX:.1f},{i['pos']['y']-OY:.1f}" for i in vs[0]["items"])

@@ -37,7 +37,7 @@ LED_UP = 6.3                             # light above its button, under the sam
 
 FIXED = {}
 for name, (x, y) in KNOBS.items():
-    FIXED[knob(name)] = (x-2.5, y+7.5, 90, "T")                                          # pin 1; terminals face the player
+    FIXED[knob(name)] = (x-2.5, y+(7.5 if name == "TEMPO / VALUE" else 7.0), 90, "T")        # pin 1; terminals face the player, shaft at (x, y)
 for name, col, y in [(n, i, STEPS_Y) for i, n in enumerate(control_board.STEPS)]+[(n, c, KEYS_Y) for n, c in KEY_COL.items()]:
     FIXED[ref(name, "BUTTON")] = (COL[col], y, 90, "T")
     FIXED[ref(name, "LED")] = (COL[col], y-LED_UP, 0, "T")
@@ -46,8 +46,8 @@ for name, x in JACKS.items():
 FIXED[ref("USB-C")] = (14.0, 3.0, 180, "T")
 FIXED[ref("SAW / SQUARE")] = (KNOB_X[2]+12, ROW2, 0, "T")
 OLED = ref("OLED 0.91in")
-FIXED[OLED] = (184.5, ROW1-3.81, 0, "T")
-REACH = {OLED: (-2.2, -2.5, 36.5, 10.1)}                                                 # the module lies over this area
+FIXED[OLED] = (184.5, ROW1+3.81, 180, "T")                                              # with its pins at the left, the module's pin 1 is the front one
+REACH = {OLED: (-36.7, -2.4, 1.7, 10.0)}                                                 # the module lies over this area, in the footprint's frame
 for name, r in (("digital", main.J_DIG), ("analog1", main.J_CV), ("analog2", main.J_AUD)):
     x, y, rot, _ = main.FIXED[r]
     FIXED[ref(name)] = (x+MAIN_AT[0], y+MAIN_AT[1], rot, "B")
