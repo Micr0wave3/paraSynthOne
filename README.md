@@ -29,6 +29,12 @@ is checked against the 3D boards, and the firmware is tested in an emulator. How
 
 ![Exploded view](docs/images/case_exploded.png)
 
+## Play it now
+
+The same synth as a [VST3 plugin](plugin/README.md) for 64-bit Windows: the circuit modelled from its part values, with the real firmware inside.
+
+![The plugin's panel](docs/images/plugin_panel.png)
+
 ## Numbers
 
 | | |
@@ -52,5 +58,7 @@ simulations in `hardware/sim` read too. Firmware is plain C in `firmware/`. To c
 | Boards against each other | `hardware/gen/check_fit.py` | KiCad 10's Python |
 | Case against boards | `hardware/gen/gen_case.py` | Python with CadQuery |
 | Firmware | `firmware/build.py` | Python, gcc and arm-none-eabi-gcc |
+| Plugin | `plugin/build.py test` | Python and MinGW-w64 GCC |
+| Plugin's sound against the circuit | `plugin/test/compare_circuit.py` | KiCad 10's Python, MinGW-w64 GCC |
 
 MIT licence. The circuit is drawn fresh; published TB-303 and x0xb0x schematics were references only. Not connected with Roland.

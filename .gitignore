@@ -5,3 +5,4 @@ __pycache__/
 *.kicad_prl
 _freerouting/
 *_labels.step
+plugin/build/

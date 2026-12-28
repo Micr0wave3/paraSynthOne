@@ -243,6 +243,17 @@ Settled while writing: SLIDE belongs to the note that slides away, as on the ori
 octaves; the oscillator's own scale is about 14 semitones per volt, so the tuning table converts it, and CV OUT is separately 1 V per octave. CV OUT and CV IN each
 have a calibration. Patterns are appended to a log in flash, so saving never interrupts playing.
 
+## The plugin
+
+Asked for after the hardware was finished: the same synth as a VST3. My calls:
+
+- **Circuit model, not samples.** `plugin/src/voice.cpp` solves the board's own circuit in real time, with the part values from `hardware/gen/values.py`. ngspice is the reference it is tested against.
+- **One firmware.** The plugin compiles `firmware/src` as it is, turned into a C++ class at build time. The host's song position is its MIDI clock.
+- **Steinberg's interface headers alone.** JUCE needs a compiler that isn't installed here, and the plugin needs little of what it offers.
+- **Windows, 64 bit, VST3 only.** Other systems would need a new panel and build, not a new engine.
+
+Results are in `plugin/README.md`.
+
 ## Testing by section
 
 The main board has a 5 V test input, so its power supply and controller can be checked on the bench before
