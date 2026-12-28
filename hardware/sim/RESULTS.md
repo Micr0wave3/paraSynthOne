@@ -77,3 +77,12 @@ figures use typical datasheet currents. Nothing here has been measured on a real
 | accent is louder and slide glides | pass | accent +2.8 dB; slide: 21.0 to 13.8 to 9.1 semitones |
 | everything at maximum | pass |  |
 | level across resonance and waveform | pass | filter output level against resonance 0, dB: {(0.0, 'saw'): 0.0, (0.4, 'saw'): -7.6, (0.75, 'saw'): -8.5, (0.0, 'sq'): 2.5} |
+
+## The drawn schematics
+
+| Check | Result | Measured |
+|---|---|---|
+| cv out glides with the oscillator | pass | half way after 46 ms on the oscillator, 46 ms on CV OUT; largest difference 0.0 mV |
+| everything at maximum | pass |  |
+| plays like the model | pass | pitch against the model, cents: [9.0, 10.2, 9.7]<br>pitch: largest difference 0 mV of 0.86 V<br>env: largest difference 1 mV of 5.82 V<br>veg: largest difference 1 mV of 5.84 V<br>vctl: largest difference 4 mV of 3.65 V<br>vf level against the model, dB: [0.1, -0.15, 0.0, 0.0]<br>vca level against the model, dB: [0.14, -0.25, 0.02, 0.01]<br>drv level against the model, dB: [0.12, -0.49, -0.01, -0.08]<br>tip level against the model, dB: [0.12, -0.51, -0.02, -0.08]<br>hp level against the model, dB: [-0.13, -0.56, -0.11, -0.02] |
+| square and mute | pass | square selected: 2.67 V, 91% of the time near its two levels<br>line output muted: -102 dB |

@@ -99,3 +99,38 @@ All commands use KiCad's Python: `"/c/Program Files/KiCad/10.0/bin/python.exe"`,
 
 - [x] `voice.py` joins every section and plays a four-note pattern with an accent and a slide; test that nothing leaves its supply range with resonance, accent and drive at maximum, and write the audio as a WAV file to listen to.
 - [x] `run_all.py` runs the test files in parallel and exits non-zero on any failure. Write measured results to `RESULTS.md`, stating which models are approximations. Commit.
+
+---
+
+## Stage 2a: Schematics (no layout)
+
+Generators are adapted from paraPortaGuitar (`sexp.py`, `schlib.py`). Main-board references start at 1, control-board
+references at 201, and a net has the same name on both boards, so the two netlists can be merged for simulation.
+
+### Task 8: Netlists
+
+**Files:** Create `hardware/gen/parts.py`, `hardware/gen/links.py`, `hardware/gen/main_board.py`, `hardware/gen/control_board.py`, `hardware/gen/kilib.py`, `hardware/gen/paths.py`, `hardware/gen/check_design.py`; modify `hardware/gen/values.py`
+
+**Produces:** `parts.Board(name, title, first_ref)` with `.parts` (dicts: `ref, lib, value, fp, nets, lcsc, mpn, desc, units {unit: block}`), `.netmap()`; `links.PINS = {"digital": [40 nets], "analog1": [...], "analog2": [...]}`; `main_board.BOARD`, `control_board.BOARD`.
+
+- [x] `check_design.py` asserts, per board: unique references; every symbol pin assigned or explicitly unconnected; every pin exists on the footprint; every net has 2 or more pins; every orderable part has an LCSC code. Across boards: connector pins carry the same net; every shared net crosses a connector; every analog signal faces a ground pin.
+- [x] It also asserts: no 3.3 V signal drives a CD4053 control pin or a MCP4822 input directly; no X5R/X7R in a named timing, filter, slide or accent position; the oscillator capacitors sum to `V["C_OSC"]`.
+
+### Task 9: Drawings
+
+**Files:** Create `hardware/gen/gen_sch.py`, `hardware/gen/check_netlist.py`; output `hardware/main/parasynth_main.kicad_sch|kicad_pro`, `hardware/control/parasynth_control.kicad_sch|kicad_pro`, PDFs in `docs/schematics/`
+
+- [x] Blocks are laid out automatically, each op-amp drawn beside the circuit it serves. No overlapping parts or touching foreign wires.
+- [x] kicad-cli netlist equals `netmap()` pin for pin on both boards; ERC 0 errors. PDFs are looked at, not just generated.
+
+### Task 10: Simulate the drawn schematic
+
+**Files:** Create `hardware/sim/from_schematic.py`, `hardware/sim/test_schematic.py`
+
+- [x] Convert the merged KiCad netlists to SPICE, drive only the controller's pins, and play the same pattern as `voice.py`. Pitch, cutoff control, envelopes and VCA output agree with `voice.py`: pitch offset constant within 2 cents between notes (a fixed offset up to 25 cents is allowed, because automatic tuning removes it), control voltages within 5%, levels within 1 dB.
+- [x] Commit and push.
+
+**To verify at layout, before any copper:** compare these footprints with the manufacturers' drawings, because the
+KiCad footprint named is for a similar part: slide switch (SS12D07VG4), panel buttons (ZX-QC66), 1 uF and 470 nF film
+capacitors, MIDI isolator lead width, pot and encoder shafts. Also check part heights against the 9 mm limit: the
+3296W trimmers and film capacitors are close to it.

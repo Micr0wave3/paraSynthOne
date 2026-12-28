@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SECTIONS = [("harness", "Simulator and models"), ("vco", "Slide and oscillator"), ("vcf", "Filter"),
-            ("env", "Envelopes and accent"), ("amp", "VCA, drive and outputs"), ("power", "Power"), ("voice", "Whole voice")]
+            ("env", "Envelopes and accent"), ("amp", "VCA, drive and outputs"), ("power", "Power"), ("voice", "Whole voice"), ("schematic", "The drawn schematics")]
 
 
 def tests(mod):

@@ -159,17 +159,16 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 
 | | First order, USD |
 |---|---|
-| Main parts and board connectors, after using leftovers | 68 |
+| Main parts and board connectors, after using leftovers | 72 |
 | Allowance for unlisted parts, screws, spacers and inserts | 10 |
 | Five main boards, 100 x 100 mm, four layers | 13 |
 | Five control boards, 235 x 120 mm, two layers | 19 |
-| **Total before shipping and tax** | **111** |
+| **Total before shipping and tax** | **115** |
 | Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
 | Parts shipping and any import tax | not priced |
 
-One synth uses about USD 54 of the main parts; the rest is spares from minimum quantities. The
-parts are representative: pot tapers and shafts, encoder and OLED mounting still need checking against
-datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
+One synth uses about USD 53 of the main parts; the rest is spares from minimum quantities. Counts
+come from the schematics. Pot tapers and shafts and encoder mounting still need checking against datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
 
 ## Results of the simulation stage
 
@@ -178,12 +177,28 @@ from the first version of this design: five timing capacitors instead of three; 
 filter; TLV2374 op-amps wherever a signal goes near 0 V, which the TL074 can't handle on a single supply;
 button lights at 1 mA each, which keeps the total at about 380 mA from USB.
 
+## Results of the schematic stage
+
+Schematics: `hardware/main` and `hardware/control`, with PDFs in `docs/schematics`. KiCad's own export of both
+drawings, joined through the connectors, was simulated and matches the voice model (`hardware/sim/RESULTS.md`).
+Details settled while drawing:
+
+- The waveform switch, mute, slide, accent and decay switching are done by two CD4053 chips. With the controller
+  off or resetting, the outputs are muted.
+- The DAC runs from its own 5 V regulator behind the 12 V supply, and a level shifter drives it, because it
+  doesn't accept 3.3 V logic at that supply.
+- DRIVE uses one half of the same dual 100k pot as RESONANCE and SLIDE TIME; no single 100k version was found in stock.
+- The display is a ready-made 38 x 12 mm module with four pins.
+- The controller measures pitch through a spare comparator, so tuning doesn't load the oscillator.
+- Main-board parts are numbered from 1 and control-board parts from 201, so no reference exists twice.
+
 ## Testing by section
 
 The main board has a 5 V test input, so its power supply and controller can be checked on the bench before
 the control board is attached. The sound sections need the knobs, so they are tested with the boards joined;
 their test points are on the main board's underside, reachable with the case base off. Every section has
-its own supply jumper and labelled test points. The build guide gives an expected
+its own 2.2 ohm supply link and labelled test points. The link is fitted when the section is built, and the
+voltage across it shows the section's current (22 mV is 10 mA). The build guide gives an expected
 voltage or waveform for each before moving on: power, controller, oscillator, slide, filter,
 envelopes and accent, VCA, drive, outputs.
 
