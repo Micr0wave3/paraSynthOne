@@ -1,31 +1,28 @@
-# Builds the Mac plugins and tests them on hosted Macs, with Apple silicon and with an Intel processor.
+# Builds the Mac plugins and tests them on hosted Macs, one with Apple silicon and one with an Intel processor.
+# The zip it makes is with the run on the Actions page; the one for the current version is kept in plugin/mac.
 name: Mac plugins
 on:
+  workflow_dispatch:
   push:
-    branches: [mac]
+    branches: [main]
+    paths: [plugin/src/**, plugin/test/**, plugin/build.py, plugin/firmware_class.py, firmware/src/**, .github/workflows/mac.yml]
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-15, macos-26]
+        mac: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Everything
-        run: |
-          mkdir -p /tmp/r; set +e
-          (sw_vers; uname -m; clang++ --version; python3 plugin/build.py test) > /tmp/r/build.txt 2>&1; echo "exit $?" >> /tmp/r/build.txt
-          lipo -info "plugin/build/mac/paraSynth One.component/Contents/MacOS/paraSynth One" >> /tmp/r/build.txt 2>&1
-          auval -strict -v aumu pSo1 Mcrw > /tmp/r/auval.txt 2>&1; echo "exit $?" >> /tmp/r/auval.txt
-          cp plugin/build/pictures/*.png /tmp/r/; cp plugin/mac/*.zip /tmp/r/
-          cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/r/ 2>/dev/null; ls -la /tmp/r
-      - name: Hand over the results
-        if: always()
-        run: |
-          cd /tmp/r; git init -q -b results; git add -A
-          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Results for $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" results:${{ matrix.mac }}-results
+      - name: Build and test
+        run: python3 plugin/build.py test
+      - name: Apple's Audio Unit validator
+        run: auval -strict -v aumu pSo1 Mcrw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins built on ${{ matrix.mac }}
+          path: plugin/mac/*.zip
