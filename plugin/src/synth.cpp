@@ -67,7 +67,7 @@ void Synth::setRate(double r) {
     voice.setRate(r);
 }
 
-void Synth::key(int k, bool down) { if (down) keys |= 1u << k; else keys &= ~(1u << k); }
+void Synth::key(int k, bool down) { if (down) keys |= 1ull << k; else keys &= ~(1ull << k); }
 
 void Synth::tick() {                                     // TICK_HZ times a second, as the chip's timer does
     int qc = (int)std::lround((param[TUNE]-.5)*9600);

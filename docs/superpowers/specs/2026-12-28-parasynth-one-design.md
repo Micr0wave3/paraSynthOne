@@ -119,7 +119,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 
 ## Physical
 
-- **Control board:** 235 x 120 mm, two layers. Carries the pots, encoder, waveform switch, buttons, lights
+- **Control board:** 235 x 142 mm (120 before rev 1.1), two layers. Carries the pots, encoder, waveform switch, buttons, lights
   and their shift registers, screen, every jack, the USB-C socket, and the protection parts and MIDI
   isolator next to their jacks.
 - **Main board:** at most 100 x 100 mm, four layers with an unbroken ground plane. Carries the power
@@ -130,7 +130,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
   as a pair with ground on both sides, and connectors are placed so the boards can't be joined the wrong way round.
 - Both boards are green, hidden inside the case **(my call)**. The gap between them is 11 mm; the tallest
   main-board part is 7.7 mm. Trimmers sit on the main board's underside and are reached through holes in the case base.
-- **Case:** 241 x 126 mm, about 30 mm thick without knobs. Printed lid, jack cover, tray, knobs and
+- **Case:** 241 x 148 mm (126 before rev 1.1), about 30 mm thick without knobs. Printed lid, jack cover, tray, knobs and
   translucent button caps. Screwed into heat-set inserts. No supports needed on visible faces.
 - **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would make the
   case much thicker still. MIDI uses the standard TRS type A pinout, so 5-pin DIN gear needs a cheap adapter.
@@ -270,6 +270,18 @@ Layout follows paraPortaGuitar: `hardware/` (KiCad 10 project, Python generators
 renders, `sim/`, `case/` with STL and STEP), `firmware/`, `docs/` (build, calibration and user guides).
 MIT licence, as on that project **(my call)**. The circuit is drawn fresh; published 303 and
 x0xb0x schematics are references only, and none of their files are copied.
+
+## Control board rev 1.1: a keyboard
+
+The first control board had only step buttons. The user asked for the original's keyboard, then for the step buttons to get a row of their own below it. The main board didn't change.
+
+- **Panel:** a keyboard from C to C, black keys between the white ones; OCT+ and OCT- beside it; ten function keys in two rows; sixteen steps in the front row.
+  The logo moved to the jack cover. Board and case are 22 mm deeper.
+- **Circuit:** thirteen more buttons and lights, and two more of each shift register. The chain is now 48 bits long on the same five connector pins, so firmware 1.1 and
+  control board rev 1.1 belong together. The lights add up to about 12 mA, about 390 mA in all.
+- **Behaviour (my call):** keys play live and record; with a step held they set its note. OCT moves the keyboard, SHIFT + OCT transposes the pattern. Lights follow the notes.
+- **Case:** 278 pairs checked, none touch. The black keys are a strip of their own, so they can be printed in black.
+- **Cost:** main parts about USD 71 instead of 69. The board price for the larger size hasn't been asked for again.
 
 ## Acceptance checks
 

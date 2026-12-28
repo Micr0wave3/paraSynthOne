@@ -20,12 +20,13 @@ The file isn't signed. It needs no installer and nothing else on the computer.
 - **Notes from the DAW.** The first note on the track stops the pattern, and the track plays the synth from then on. Press PLAY to give the song back to the pattern. The project remembers which.
   Velocity 100 and up is an accent. Overlapping notes slide.
 - **Recording into a pattern.** With REC lit, notes from the DAW go into the running pattern instead.
-- **MIDI out.** The pattern's notes come out of the plugin, to record or to play something else.
+- **MIDI out.** The notes of the pattern and of the panel's keyboard come out of the plugin, to record or to play something else.
 
 | On the panel | |
 |---|---|
 | Knob | drag up or down, Shift for fine, double-click for the starting value, or use the wheel |
-| Step key | click switches the step on or off; the wheel over it changes its note |
+| Keyboard | click to play. With a step held, a key sets that step's note |
+| Step button | click switches the step on or off; the wheel over it changes its note |
 | Holding a key | right-click holds a key down, right-click again lets go. PATTERN held, then a step, picks a pattern |
 | TEMPO | drag or wheel to turn, click to press: clock source, MIDI channel, version |
 | Size | drag the window's edge |

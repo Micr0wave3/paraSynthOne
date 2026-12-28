@@ -1,18 +1,19 @@
 # paraSynth One
 
-An analog bass synth after the Roland TB-303, with a modern 16-step sequencer. One oscillator, a four-stage diode ladder filter,
+An analog bass synth after the Roland TB-303, with its keyboard and a modern 16-step sequencer. One oscillator, a four-stage diode ladder filter,
 the original's accent circuit, and extra controls. Runs from USB-C. Two boards you can solder yourself, and a printed case.
 
 ![paraSynth One, 3D render](docs/images/case_case.png)
 
-**State:** rev 1.0 is designed and ready to order, but **nobody has built one yet**. The circuit is simulated, the boards pass KiCad's checks, the case
+**State:** main board rev 1.0 and control board rev 1.1 are designed and ready to order, but **nobody has built one yet**. The circuit is simulated, the boards pass KiCad's checks, the case
 is checked against the 3D boards, and the firmware is tested in an emulator. How it sounds and how quiet it is are unknown until the first one is measured.
 
 ## What it does
 
 - **Sound.** Saw or square, diode ladder filter, accent that builds up over repeated accents, slide. All analog; the controller only sets pitch and timing.
 - **Extra knobs.** Drive, filter FM, slide time, separate decay for accented notes, and resonance up to self-oscillation.
-- **Sequencer.** 64 patterns of up to 16 steps, chains, live and step recording. Patterns are saved by themselves.
+- **Keyboard.** C to C with black keys between the white ones, over five octaves in all. Keys light with the notes a pattern plays.
+- **Sequencer.** Sixteen step buttons in a row of their own. 64 patterns of up to 16 steps, chains, live and step recording. Patterns are saved by themselves.
 - **Connections.** USB MIDI, MIDI in and out on 3.5 mm TRS (type A), CV and gate in and out at 1 V per octave, line out, headphones.
 - **Tunes itself** at power-up, in about two seconds.
 
@@ -39,10 +40,10 @@ The same synth as a [VST3 plugin](plugin/README.md) for 64-bit Windows: the circ
 
 | | |
 |---|---|
-| Size | 241 x 126 x 29.5 mm, plus 5 mm over the jacks; knobs add about 12 mm |
-| Boards | main 100 x 100 mm, four layers; control 235 x 120 mm, two layers |
-| Power | 5 V over USB-C, about 380 mA with everything on (calculated) |
-| Parts | about USD 69 for the first order, without boards and shipping, if the [leftover parts](hardware/parts/leftovers_to_count.csv) are on hand |
+| Size | 241 x 148 x 29.5 mm, plus 5 mm over the jacks; knobs add about 12 mm |
+| Boards | main 100 x 100 mm, four layers; control 235 x 142 mm, two layers |
+| Power | 5 V over USB-C, about 390 mA with everything on (calculated) |
+| Parts | about USD 71 for the first order, without boards and shipping, if the [leftover parts](hardware/parts/leftovers_to_count.csv) are on hand |
 | Pitch | within 1 cent after tuning (in the emulator, with a detuned oscillator) |
 | Smallest part | 0603. No hidden pads |
 

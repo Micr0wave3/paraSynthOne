@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hardware", "gen"))
 for m in ("cadquery", "join_boards"):                 # only the measurements are wanted, not the solids
     sys.modules[m] = MagicMock()
+import control_board
 import gen_case as g
 import placement_control as pc
 
@@ -42,7 +43,7 @@ def panel():
     im.alpha_composite(soft.filter(ImageFilter.GaussianBlur(.5*S)))
 
     ink = Image.new("RGBA", SIZE, INK[:3]+(0,)); k = ImageDraw.Draw(ink)
-    def text(s, mm, x, y, f="arialbd.ttf", fill=INK): k.text(P(x, y), s, font=font(f, mm*1.38), fill=fill, anchor="mm")
+    def text(s, mm, x, y, f="arialbd.ttf", fill=INK, anchor="mm"): k.text(P(x, y), s, font=font(f, mm*1.38), fill=fill, anchor=anchor)
     def line(pts, w): k.line([P(*p) for p in pts], fill=INK, width=round(w*S), joint="curve")
     def rect(x1, y1, x2, y2, r=0, fill=INK): k.rounded_rectangle([*P(x1, y1), *P(x2, y2)], r*S, fill=fill)
     for n, x in list(pc.JACKS.items())+[("USB", g.USB_X)]:
@@ -63,25 +64,29 @@ def panel():
     rect(x-3.8, y-2.8, x+3.8, y+2.8, .8, (12, 12, 13, 255))
     x1, y1, x2, y2 = DISPLAY
     rect(x1-1.6, y1-1.6, x2+1.6, y2+1.6, .9); rect(x1, y1, x2, y2, .3, (4, 5, 8, 255))
-    # key field
-    a, b, c, e = 4.0, g.W-4.0, 70.8, 115.6
-    for r in ((a, c, b, c+.6), (a, e-.6, b, e), (a, c, a+.6, e), (b-.6, c, b, e)): rect(*r)
+    # key field, as frame() in gen_case.py
+    a, b, c, e, mid, half = 4.0, g.W-4.0, 70.8, 137.6, 114.8, pc.PITCH/2
+    for q in ((a, c, b, c+.6), (a, e-.6, b, e), (a, c, a+.6, e), (b-.6, c, b, e), (a, mid-.25, b, mid+.25)): rect(*q)
+    for x in (pc.COL[8], pc.COL[10]): rect(x-.25, c, x+.25, mid)
     for i in range(15):
-        x = (pc.COL[i]+pc.COL[i+1])/2
-        rect(x-.25, c, x+.25, e) if i in (3, 7, 11) else rect(x-.2, 93.8, x+.2, 109.2)
-    for n, i in pc.KEY_COL.items():
-        x = pc.COL[i]; rect(x-5.3, c, x+5.3, 88); text(n, 2.1, x, 90.6)
+        x = pc.COL[i]+half
+        rect(x-.25, mid, x+.25, e) if i in (3, 7, 11) else rect(x-.2, 117, x+.2, 131.2)
+        if i < 7: rect(x-.2, 73 if i in (2, 6) else 93.4, x+.2, 109.6)
+    for n in control_board.KEYS:
+        x, y = pc.KEY_AT[n]; rect(x-5.3, c+.3 if y == pc.UPPER_Y else y-9.9, x+5.3, y+7)
+    for n in control_board.KEYS+control_board.NOTES:
+        x, y = pc.KEY_AT[n]; text(n.replace("HIGH ", ""), 2.1 if n in control_board.KEYS else 2.5, x, y+(9.6 if y == pc.UPPER_Y else 9.1))
     for i, x in enumerate(pc.COL):
-        rect(x-2.9, 110.5, x+2.9, 114); text(str(i+1), 2.8, x, 112.2, fill=(206, 208, 210, 255))
-    x = (pc.COL[8]+pc.COL[11])/2
-    text("paraSynth One", 6, x, 77.8, "framd.ttf"); line([(x-20, 82.4), (x+20, 82.4)], .5); text("Analog Bass Synthesizer", 3.3, x, 86, "framd.ttf")
+        rect(x-2.9, 132.5, x+2.9, 136); text(str(i+1), 2.8, x, 134.25, fill=(206, 208, 210, 255))
+    y = 13.3
+    text("paraSynth One", 5.0, 5, y, "framd.ttf", anchor="lm"); line([(52, y), (g.W-62, y)], .5); text("Analog Bass Synthesizer", 3.6, g.W-5, y, "framd.ttf", anchor="rm")
     im.alpha_composite(ink)
     # openings of keys and lights, and the shadows that knobs throw
     d = ImageDraw.Draw(im); q = g.GAP_CAP
-    for i, x in enumerate(pc.COL):
-        for stem, ys, _ in g.rows(i):
-            d.rounded_rectangle([*P(x-g.KEY_W/2-q, ys[0]-q), *P(x+g.KEY_W/2+q, ys[1]+q)], .6*S, fill=(8, 8, 9, 255))
-            l = g.LENS_D/2+q; cy = stem-pc.LED_UP; d.ellipse([*P(x-l, cy-l), *P(x+l, cy+l)], fill=(8, 8, 9, 255))
+    for x, stem in pc.KEY_AT.values():
+        ys = g.span(stem)
+        d.rounded_rectangle([*P(x-g.KEY_W/2-q, ys[0]-q), *P(x+g.KEY_W/2+q, ys[1]+q)], .6*S, fill=(8, 8, 9, 255))
+        l = g.LENS_D/2+q; cy = stem-pc.LED_UP; d.ellipse([*P(x-l, cy-l), *P(x+l, cy+l)], fill=(8, 8, 9, 255))
     sh = Image.new("RGBA", SIZE, (0, 0, 0, 0)); k = ImageDraw.Draw(sh)
     for n, (x, y) in pc.KNOBS.items():
         r = 7.2 if n in g.POTS else 8.8; k.ellipse([*P(x-r+1.2, y-r+2.6), *P(x+r+1.2, y+r+2.6)], fill=(0, 0, 0, 130))
@@ -109,12 +114,12 @@ def knob(dia, flutes, turn, ring):
     return smooth(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha]).astype("uint8"), "RGBA"))
 
 
-def key(down):
-    w, h = round((g.KEY_W)*S), round((g.KEY_Y[1]-g.KEY_Y[0])*S)
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); b = 0 if not down else -22
-    c = lambda v: (max(v+b, 0), max(v-3+b, 0), max(v-14+b, 0), 255)
-    d.rounded_rectangle([0, 0, w-1, h-1], .8*S, fill=c(150)); d.rounded_rectangle([0, 0, w-1-.35*S, h-1-.6*S], .8*S, fill=c(236))
-    d.rounded_rectangle([.35*S, .4*S, w-1-.45*S, h-1-.85*S], .6*S, fill=c(208))
+def key(down, face=208):
+    w, h = round((g.KEY_W)*S), round((g.KEY_L[1]-g.KEY_L[0])*S)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); b = 0 if not down else -22 if face > 99 else -12
+    t = 14 if face > 99 else 0; c = lambda v: tuple(max(round(v-m*t+b), 0) for m in (0, .22, 1))+(255,)
+    d.rounded_rectangle([0, 0, w-1, h-1], .8*S, fill=c(face*.72)); d.rounded_rectangle([0, 0, w-1-.35*S, h-1-.6*S], .8*S, fill=c(face+28))
+    d.rounded_rectangle([.35*S, .4*S, w-1-.45*S, h-1-.85*S], .6*S, fill=c(face))
     shade = Image.new("L", (1, h)); shade.putdata([int(34*i/h) for i in range(h)])
     dark = Image.new("RGBA", (w, h), (0, 0, 0, 255)); dark.putalpha(ImageChops.multiply(shade.resize((w, h)), im.getchannel("A").point(lambda a: 255 if a else 0)))
     im.alpha_composite(dark)
@@ -141,7 +146,7 @@ def switch():
 def main():
     panel().save(os.path.join(HERE, "panel.png"), optimize=True)
     parts = {"KNOB": [knob(14, 30, math.radians(12*i/6), False) for i in range(6)], "DIAL": [knob(17, 36, math.radians(10*i/5), True) for i in range(5)],
-             "KEY_UP": [key(False)], "KEY_DOWN": [key(True)], "LENS_OFF": [lens(False)], "LENS_ON": [lens(True)], "SWITCH": [switch()]}
+             "KEY_UP": [key(False)], "KEY_DOWN": [key(True)], "SHARP_UP": [key(False, 46)], "SHARP_DOWN": [key(True, 46)], "LENS_OFF": [lens(False)], "LENS_ON": [lens(True)], "SWITCH": [switch()]}
     W, x, y, row, place = 1100, 0, 0, 0, {}
     for n, ims in parts.items():
         for im in ims:
@@ -154,13 +159,13 @@ def main():
     n = lambda v: f"{v:.3f}f"
     out = ["// Made by art/make_art.py from the printed case's measurements. Millimetres from the panel's upper left corner; parts in pixels, 10 to the millimetre.", "#pragma once",
            f"const float PANEL_W = {n(WMM)}, PANEL_H = {n(HMM)}, PER_MM = {PX};", "struct Spot { float x, y; };", "struct Piece { int x, y, w, h; };",
-           f"const float KEY_W = {n(g.KEY_W)}, KEY_H = {n(g.KEY_Y[1]-g.KEY_Y[0])}, LENS_BOX = 12, KNOB_R = 7, DIAL_R = 8.5f;"]
+           f"const float KEY_W = {n(g.KEY_W)}, KEY_H = {n(g.KEY_L[1]-g.KEY_L[0])}, LENS_BOX = 12, KNOB_R = 7, DIAL_R = 8.5f;"]
     order = ["TUNE", "CUTOFF", "RESONANCE", "ENV MOD", "DECAY", "ACCENT", "SLIDE TIME", "FILTER FM", "ACC DECAY", "DRIVE", "VOLUME"]
     out.append("const Spot KNOB_AT[11] = {"+", ".join(f"{{{n(pc.KNOBS[k][0]-X0)}, {n(pc.KNOBS[k][1]-Y0)}}}" for k in order)+"};       // in the order of Param")
     out.append(f"const Spot DIAL_AT = {{{n(g.ENC[0]-X0)}, {n(g.ENC[1]-Y0)}}}, SWITCH_AT = {{{n(g.SWITCH[0]-X0)}, {n(g.SWITCH[1]-Y0)}}};")
-    keys = [(pc.COL[i], g.STEP_Y[0], pc.STEPS_Y) for i in range(16)]+[(pc.COL[i], g.KEY_Y[0], pc.KEYS_Y) for i in pc.KEY_COL.values()]
-    out.append("const Spot KEY_AT[28] = {"+", ".join(f"{{{n(x-g.KEY_W/2-X0)}, {n(y-Y0)}}}" for x, y, _ in keys)+"};              // upper left corners")
-    out.append("const Spot LENS_AT[28] = {"+", ".join(f"{{{n(x-X0)}, {n(s-pc.LED_UP-Y0)}}}" for x, _, s in keys)+"};")
+    keys = [pc.KEY_AT.get(k) for k in control_board.NAMES]           # None: the encoder's switch and inputs that aren't used
+    out.append(f"const Spot KEY_AT[{len(keys)}] = {{"+", ".join(f"{{{n(k[0]-g.KEY_W/2-X0)}, {n(g.span(k[1])[0]-Y0)}}}" if k else "{-99, -99}" for k in keys)+"};              // upper left corners, in the firmware's order; -99: no such key")
+    out.append(f"const Spot LENS_AT[{len(keys)}] = {{"+", ".join(f"{{{n(k[0]-X0)}, {n(k[1]-pc.LED_UP-Y0)}}}" if k else "{-99, -99}" for k in keys)+"};")
     out.append(f"const float SCREEN[4] = {{{', '.join(n(v) for v in (DISPLAY[0]-X0, DISPLAY[1]-Y0, DISPLAY[2]-X0, DISPLAY[3]-Y0))}}};")
     for k, v in place.items():
         out.append(f"const Piece {k}[{len(v)}] = {{"+", ".join(f"{{{x}, {y}, {im.width}, {im.height}}}" for x, y, im in v)+"};")

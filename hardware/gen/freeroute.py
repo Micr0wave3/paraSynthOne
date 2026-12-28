@@ -15,12 +15,24 @@ WORK = os.path.join(GEN, "_freerouting")
 EDGE_UM, NECK_UM = 350, 150
 
 
-def starved():
+def faults(kind):
     rep = os.path.join(WORK, NAME+"-drc.json")
-    subprocess.run([KICAD_CLI, "pcb", "drc", "--severity-error", "--format", "json", "-o", rep, PCB], capture_output=True)
+    subprocess.run([KICAD_CLI, "pcb", "drc", "--severity-all", "--format", "json", "-o", rep, PCB], capture_output=True)
     with open(rep, encoding="utf-8") as f:
-        bad = [v for v in json.load(f)["violations"] if v["type"] == "starved_thermal"]
-    return [(i["pos"]["x"], i["pos"]["y"], re.search(r"layer (\S+?);", v["description"])[1]) for v in bad for i in v["items"] if "pad" in i["description"].lower()]
+        return [v for v in json.load(f)["violations"] if v["type"] == kind]
+
+
+def starved():
+    return [(i["pos"]["x"], i["pos"]["y"], re.search(r"layer (\S+?);", v["description"])[1]) for v in faults("starved_thermal") for i in v["items"] if "pad" in i["description"].lower()]
+
+
+def loose(b):
+    """Ground vias that a released pour has left without a use: taken out."""
+    at = {(i["pos"]["x"], i["pos"]["y"]) for v in faults("via_dangling") for i in v["items"]}
+    vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND" and any(abs(gen_pcb.mm(t.GetPosition().x)-x)+abs(gen_pcb.mm(t.GetPosition().y)-y) < 0.01 for x, y in at)]
+    for t in vias:
+        b.Delete(t)
+    return len(vias)
 
 
 def release(b, x, y, layer, half=1.0):
@@ -73,15 +85,15 @@ def main():
     gen_pcb.pours(b)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     gen_pcb.save(b)
-    for _ in range(4):                            # a pour that grips a ground pin by one spoke is let go of; the pin has other ground
-        weak = starved()
-        if not weak:
+    for _ in range(10):                           # a pour that grips a ground pin by one spoke is let go of; the pin has other ground
+        weak, gone = starved(), loose(b)
+        if not weak and not gone:
             break
         for x, y, layer in weak:
             release(b, x, y, layer)
         pcbnew.ZONE_FILLER(b).Fill(b.Zones())
         gen_pcb.save(b)
-        print(f"{len(weak)} weak ground-pour connections released")
+        print(f"{len(weak)} weak ground-pour connections released, {gone} idle ground vias taken out", flush=True)
     kinds = [t.GetClass() for t in b.GetTracks()]
     print(f"board saved: {kinds.count('PCB_TRACK')} track segments, {kinds.count('PCB_VIA')} vias")
 

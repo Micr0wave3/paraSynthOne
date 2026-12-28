@@ -214,7 +214,7 @@ tresult Plugin::getMidiControllerAssignment(int32 bus, int16, Vst::CtrlNumber cc
 
 // ---- factory
 static const TUID CLASS_ID = INLINE_UID(0x9C1E5A37, 0x4D2B4F60, 0xA7E38B15, 0xD06F42C9);
-static const char *const VENDOR = "Micr0wave3", *const URL = "https://github.com/Micr0wave3/paraSynthOne", *const NAME = "paraSynth One", *const KIND = "Instrument|Synth", *const PLUGIN_VERSION = "1.0.0";
+static const char *const VENDOR = "Micr0wave3", *const URL = "https://github.com/Micr0wave3/paraSynthOne", *const NAME = "paraSynth One", *const KIND = "Instrument|Synth", *const PLUGIN_VERSION = "1.1.0";
 
 class Factory final : public IPluginFactory3 {
 public:

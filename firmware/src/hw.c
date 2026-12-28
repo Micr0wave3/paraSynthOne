@@ -87,17 +87,17 @@ void SysTick_Handler(void) {
     pins();
 }
 
-// ---------------------------------------------------------------- buttons and lights share one 32-bit transfer
-static uint32_t panel(uint32_t lights) {
+// ---------------------------------------------------------------- buttons and lights share one 48-bit transfer
+static uint64_t panel(uint64_t lights) {
     PIN(GPIOB, 10, 0); PIN(GPIOB, 10, 0); PIN(GPIOB, 10, 1);              // copy the buttons into the shift registers
-    uint32_t in = 0;
-    for (int half = 1; half >= 0; half--) {
-        SPI_DR(SPI2) = lights >> 16*half;
+    uint64_t in = 0;
+    for (int part = 2; part >= 0; part--) {
+        SPI_DR(SPI2) = (uint16_t)(lights >> 16*part);
         while (!(SPI_SR(SPI2) & 1)) ;
         in = in << 16 | SPI_DR(SPI2);
     }
     PIN(GPIOB, 12, 1); PIN(GPIOB, 12, 1); PIN(GPIOB, 12, 0);
-    return ~__builtin_bswap32(in) & 0x1fffffff;
+    return ~(__builtin_bswap64(in) >> 16) & 0x1fff1fffffff;
 }
 
 // ---------------------------------------------------------------- display: SSD1306, 128 x 32
@@ -302,8 +302,8 @@ int main(void) {
         uint32_t ms = millis();
         if (ms != last) {
             last = ms;
-            lock(); uint32_t l = ui_lights(); unlock();
-            uint32_t raw = panel(l);
+            lock(); uint64_t l = ui_lights(); unlock();
+            uint64_t raw = panel(l);
             int turn = (int16_t)((uint16_t)TIM_CNT(TIM3)-knob_at)/4;      // four counts a click
             knob_at += turn*4;
             lock(); ui_scan(raw, set.knob_rev ? -turn : turn, ms); unlock();

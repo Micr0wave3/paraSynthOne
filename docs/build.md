@@ -19,7 +19,7 @@ Where each part goes: [main underside](assembly/main_underside.pdf), [main top](
 [control underside](assembly/control_underside.pdf). Parts lists by board: `hardware/parts/bom_main.csv` and `bom_control.csv`.
 
 1. **Main board, underside.** Paste, place every small part, reflow. Leave out R6 to R11: they are the section supply links, and get no paste.
-2. **Control board, front.** The same, including the 28 panel buttons and USB-C. The board is 235 mm long: if the plate is shorter, heat it in two halves.
+2. **Control board, front.** The same, including the 41 panel buttons and USB-C. The board is 235 x 142 mm: if the plate is shorter, heat it in two halves.
 3. Look at every fine-pitch chip for bridges. Check USB-C's four shell legs, and add solder by hand if they didn't fill.
 
 ## 3. Main board by hand
@@ -55,7 +55,7 @@ Underside, last: the three 40-pin sockets.
 
 1. Join the boards with the spacers and M3 x 6 mm screws. They only go together one way. Take the bench supply off J4: from now on use USB-C.
 2. Hold **BOOT**, tap **RESET**, let go. Both are on the main board's underside. The computer sees "STM32 BOOTLOADER".
-3. Load `firmware/parasynth_one.bin` to address `0x08000000`, with STM32CubeProgrammer (choose USB) or dfu-util:
+3. Load `firmware/parasynth_one.bin` (version 1.1 goes with control board rev 1.1: the buttons are read in a longer chain than on rev 1.0) to address `0x08000000`, with STM32CubeProgrammer (choose USB) or dfu-util:
 
 ```
 dfu-util -a 0 -s 0x08000000:leave -D parasynth_one.bin
@@ -92,7 +92,8 @@ Let it warm up for ten minutes with the case closed, then press SHIFT + PLAY. Th
 
 1. Press the four heat-set inserts into the bosses on the lid (front) and the bar (rear), flush.
 2. Lay the lid face down. Join the bar to its rear edge: three pegs. Tape across the joint on the outside holds them together for now.
-3. Put in the switch cap and the four button strips. `buttons_3` goes where there is only one row of openings.
+3. Put in the switch cap and the six button strips. `buttons_1` and `buttons_2` carry the white keys and steps 1 to 8, `buttons_3` and `buttons_4` steps 9 to 16,
+   `buttons_black` the black keys, `buttons_right` everything from OCT to REST.
 4. Lower the boards in, knobs down. The jacks drop into the bar's notches, and the switch lever into its cap.
 5. Lower the tray on, and drive the four countersunk M3 x 12 mm screws until they just hold.
 6. Turn it over, take off the tape and try every button. Push on the knobs: pointers and shaft flats only fit one way. The long-bore `knob_dual` goes on RESONANCE.

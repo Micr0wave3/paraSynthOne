@@ -156,7 +156,7 @@ int main(int argc, char **argv) {
     {   // the panel
         ULONG_PTR gdi; Gdiplus::GdiplusStartupInput gi; Gdiplus::GdiplusStartup(&gdi, &gi, nullptr);
         WNDCLASSW wc{}; wc.lpfnWndProc = DefWindowProcW; wc.lpszClassName = L"testhost"; wc.hInstance = GetModuleHandleW(nullptr); RegisterClassW(&wc);
-        HWND top = CreateWindowExW(0, L"testhost", L"", WS_POPUP, 0, 0, 1205, 630, nullptr, nullptr, wc.hInstance, nullptr);
+        HWND top = CreateWindowExW(0, L"testhost", L"", WS_POPUP, 0, 0, 1205, 740, nullptr, nullptr, wc.hInstance, nullptr);
         std::string folder = argv[2];
         Rack r(f); IPlugView *v = r.e->createView("editor"); CHECK(v);
         CHECK(v->isPlatformTypeSupported("HWND") == kResultTrue); CHECK(v->attached(top, "HWND") == kResultOk);
@@ -182,19 +182,23 @@ int main(int argc, char **argv) {
         { Spot p = keyAt(18); send(WM_RBUTTONDOWN, p.x, p.y); live(.05); press(0); send(WM_RBUTTONDOWN, p.x, p.y); live(.1); } CHECK(std::lround(r.h.value*63) == 0);
         // wheel over a step moves its note
         { was = state(); Spot p = keyAt(2); POINT s = {(LONG)(p.x*z.getWidth()/PANEL_W), (LONG)(p.y*z.getWidth()/PANEL_W)}; ClientToScreen(w, &s); SendMessageW(w, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), MAKELPARAM(s.x, s.y)); live(.05); CHECK(state() != was); CHECK(save(folder+"/panel_note.png", w, z.getWidth(), z.getHeight())); }
+        // the keyboard: a black key sounds and goes out as MIDI; with a step held it sets that step's note
+        { was = state(); size_t e = r.played.e.size(), o = r.out.size(); Spot p = keyAt(33); send(WM_LBUTTONDOWN, p.x, p.y); live(.3); CHECK(save(folder+"/panel_key.png", w, z.getWidth(), z.getHeight())); send(WM_LBUTTONUP, p.x, p.y); live(.1);
+          CHECK(r.peak(o) > .05 && state() == was && r.played.e.size() == e+2 && r.played.e[e].noteOn.pitch == 37);
+          p = keyAt(6); send(WM_RBUTTONDOWN, p.x, p.y); live(.05); press(42); send(WM_RBUTTONDOWN, p.x, p.y); live(.1); CHECK(state() != was); }
         // playing
         r.playing = true; live(1.7); CHECK(save(folder+"/panel_play.png", w, z.getWidth(), z.getHeight())); CHECK(r.peak(0) > .1);
         // no audio at all: the panel still answers
         { was = state(); pump(400); Spot p = keyAt(9); send(WM_LBUTTONDOWN, p.x, p.y); pump(120); send(WM_LBUTTONUP, p.x, p.y); pump(120); CHECK(state() != was); }
         // sizes
-        ViewRect n(0, 0, 723, 900); CHECK(v->checkSizeConstraint(&n) == kResultTrue); CHECK(std::abs(n.getWidth()*126-n.getHeight()*241) < 241);
-        n = ViewRect(0, 0, 723, 378); CHECK(v->onSize(&n) == kResultOk); pump(50); CHECK(save(folder+"/panel_small.png", w, 723, 378));
+        ViewRect n(0, 0, 723, 900); CHECK(v->checkSizeConstraint(&n) == kResultTrue); CHECK(std::abs(n.getWidth()*148-n.getHeight()*241) < 241);
+        n = ViewRect(0, 0, 723, 444); CHECK(v->onSize(&n) == kResultOk); pump(50); CHECK(save(folder+"/panel_small.png", w, 723, 444));
         IPlugViewContentScaleSupport *cs; CHECK(v->queryInterface(IPlugViewContentScaleSupport_iid, (void **)&cs) == kResultOk); cs->release();
         // closed with a knob in hand, opened again, many times
         for (int k = 0; k < 20; k++) { send(WM_LBUTTONDOWN, KNOB_AT[2].x*.6f, KNOB_AT[2].y*.6f); v->removed(); CHECK(r.h.open == 0); CHECK(v->attached(top, "HWND") == kResultOk); w = GetWindow(top, GW_CHILD); pump(5); }
         v->removed(); CHECK(v->release() == 0); CHECK(!GetWindow(top, GW_CHILD));
         LARGE_INTEGER t0, t1, fq; QueryPerformanceFrequency(&fq); v = r.e->createView("editor"); v->attached(top, "HWND"); w = GetWindow(top, GW_CHILD);
-        QueryPerformanceCounter(&t0); for (int k = 0; k < 30; k++) save(folder+"/speed.png", w, 1205, 630); QueryPerformanceCounter(&t1); printf("whole panel drawn and saved in %.1f ms\n", (t1.QuadPart-t0.QuadPart)*1000./fq.QuadPart/30); DeleteFileA((folder+"/speed.png").c_str());
+        QueryPerformanceCounter(&t0); for (int k = 0; k < 30; k++) save(folder+"/speed.png", w, 1205, 740); QueryPerformanceCounter(&t1); printf("whole panel drawn and saved in %.1f ms\n", (t1.QuadPart-t0.QuadPart)*1000./fq.QuadPart/30); DeleteFileA((folder+"/speed.png").c_str());
         v->removed(); v->release(); DestroyWindow(top); Gdiplus::GdiplusShutdown(gdi);
     }
     f2->release(); f3->release();

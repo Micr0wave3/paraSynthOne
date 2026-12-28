@@ -10,7 +10,7 @@
 enum Param { TUNE, CUTOFF, RESONANCE, ENVMOD, DECAY, ACCENT, SLIDETIME, FILTERFM, ACCDECAY, DRIVE, VOLUME, WAVEFORM, PATTERN_NO, PARAMS };
 extern const char *const PARAM_NAMES[PARAMS];
 extern const double PARAM_DEFAULTS[PARAMS];
-enum { KEYS = 28, KEY_ENCODER = 28 };                    // steps 0 to 15, then PLAY, REC, PATTERN, COPY, LENGTH, SHIFT, OCT-, OCT+, ACCENT, SLIDE, TIE, REST
+enum { KEY_ENCODER = 28, KEY_C = 32, KEYS = 45 };        // the firmware's numbers: steps 0 to 15, PLAY to REST 16 to 27, the keyboard from C to C 32 to 44
 
 struct Transport { bool valid = false, playing = false; double ppq = 0, tempo = 120; };          // at the first sample of a block
 struct NoteEvent { int at; bool on; uint8_t channel, note, velocity; };
@@ -30,7 +30,7 @@ public:
     // panel
     void key(int k, bool down);
     void turn(int steps) { turns += steps; }
-    uint32_t lights() const { return lit; }
+    uint64_t lights() const { return lit; }
     void display(uint8_t *bits);                         // 128 x 32, one byte per 8 rows
     void idle(double seconds);                           // keeps the panel alive while the host sends no audio
     bool sleeping() const;                               // no audio lately
@@ -56,7 +56,7 @@ private:
     double expected = 0;                                 // song position the next block should start at
     int64_t next = 0;                                    // next clock, 24 to the quarter note
     int applied = 0;                                     // pattern control's value already acted on
-    std::atomic<uint32_t> keys{0}, lit{0};
+    std::atomic<uint64_t> keys{0}, lit{0};
     std::atomic<int> turns{0}, chosen{0};
     std::atomic<int64_t> last_audio{0};
     std::atomic<uint32_t> changes{0};

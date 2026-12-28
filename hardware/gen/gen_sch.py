@@ -7,7 +7,7 @@ from paths import GEN, HW, KICAD_CLI
 from schlib import Sheet
 from sexp import find1
 
-DATE, REV = "2026-12-28", "1.0"
+DATE, REV = "2026-12-28", {"parasynth_main": "1.0", "parasynth_control": "1.1"}
 G = 2.54
 CH = 1.12                                       # width of a character of 1.27 mm text
 VERTICAL = {"Device:D", "Device:D_Schottky", "Device:D_Zener", "Device:D_TVS", "Device:LED"}       # drawn lying down in the library
@@ -176,7 +176,7 @@ class Drawing:
         folder = os.path.join(HW, b.name.split("_")[1])
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, b.name+".kicad_sch")
-        sh.write(path, b.title, REV, DATE, paper=paper,
+        sh.write(path, b.title, REV[b.name], DATE, paper=paper,
                  comments=["Drawn by hardware/gen/gen_sch.py: edit the netlist there, not here",
                            "Values come from hardware/gen/values.py, the same file the simulations read"])
         pro = json.load(open(os.path.join(GEN, "template.kicad_pro"), encoding="utf-8"))

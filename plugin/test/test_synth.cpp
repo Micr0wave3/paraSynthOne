@@ -131,7 +131,7 @@ int main(int argc, char **argv) {
             Host h(rates[round%6], 1+rand()%900); h.playing = rand()%4;
             for (int i = 0; i < 60; i++) {
                 h.s.param[rand()%PARAMS] = rand()%3 ? rand()/(double)RAND_MAX : rand()%2;
-                h.s.key(rand()%29, rand()%2); if (rand()%3 == 0) h.s.turn(rand()%9-4);
+                h.s.key(rand()%KEYS, rand()%2); if (rand()%3 == 0) h.s.turn(rand()%9-4);
                 if (rand()%6 == 0) h.ppq = rand()%4000/16.; if (rand()%8 == 0) h.playing = !h.playing; if (rand()%5 == 0) h.tempo = 20+rand()%400;
                 if (rand()%4 == 0) h.send.push_back({(int)h.pos+rand()%500, rand()%3 != 0, (uint8_t)(rand()%16), (uint8_t)(rand()%128), (uint8_t)(rand()%128)});
                 if (rand()%20 == 0) { auto v = h.s.save(); for (int k = 0; k < 40; k++) v[60+rand()%(v.size()-60)] = (uint8_t)rand(); h.s.load(v.data(), v.size()); }

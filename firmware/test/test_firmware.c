@@ -7,10 +7,10 @@
 
 static int checks, fails;
 #define CHECK(c) do { checks++; if (w.error[0]) { printf("FAILED emulator: %s\n", w.error); return 1; } if (!(c)) { fails++; printf("FAILED line %d: %s\n", __LINE__, #c); } } while (0)
-enum { PLAY = 16, REC, PATTERN, COPY, LENGTH, SHIFT, OCTDN, OCTUP, ACCENT, SLIDE, TIE, REST, ENC };
+enum { PLAY = 16, REC, PATTERN, COPY, LENGTH, SHIFT, OCTDN, OCTUP, ACCENT, SLIDE, TIE, REST, ENC, C = 32 };
 
-static void hold(int b) { w.buttons |= 1u << b; emu_run(15); }
-static void let(int b) { w.buttons &= ~(1u << b); emu_run(15); }
+static void hold(int b) { w.buttons |= 1ull << b; emu_run(15); }
+static void let(int b) { w.buttons &= ~(1ull << b); emu_run(15); }
 static void tap(int b) { hold(b); let(b); }
 static void turn(int clicks) { for (int i = 0; i < 4*abs(clicks); i++) { w.encoder += clicks > 0 ? 1 : -1; emu_run(1); } emu_run(3); }
 
@@ -106,6 +106,19 @@ int main(int argc, char **argv) {
     w.tune_knob = 0.5+0.5*(7.0/12)*(1948.0/2048)+60/4096.0; emu_run(200);
     emu_din((uint8_t[]){0x90, 36, 60}, 3); emu_run(20); CHECK(fabs(cents(19)) < 15); emu_din((uint8_t[]){0x80, 36, 0}, 3); emu_run(20);
     w.tune_knob = 0.5; emu_run(300);
+
+    // every button reaches the program as itself: with REC, PATTERN and the rest tried elsewhere, these are the keyboard and its lights
+    for (int k = 0; k <= 12; k++) {
+        w.usb_in_n = 0; hold(C+k); emu_run(8);
+        CHECK(w.gate && !w.acc && fabs(cents(12+k)) < 2 && w.lights >> C == 1ull << k);
+        let(C+k); emu_run(8);
+        int n = 0; uint8_t m[4][3];                   // what went out, without the clock
+        for (int i = 0; i < w.usb_in_n; i += 4) if (w.usb_in[i+1] < 0xf0 && n < 4) memcpy(m[n++], w.usb_in+i+1, 3);
+        CHECK(!w.gate && !(w.lights >> C) && n == 2 && m[0][0] == 0x90 && m[0][1] == 36+k && m[0][2] == 80 && m[1][0] == 0x80 && m[1][1] == 36+k);
+    }
+    tap(OCTUP); hold(ACCENT); hold(C+1); picture("keys"); CHECK(w.acc && fabs(cents(25)) < 2); let(C+1); let(ACCENT); tap(OCTDN);
+    hold(C); hold(C+7); emu_run(300); CHECK(w.slide && fabs(cents(19)) < 2); let(C+7); let(C); emu_run(20); CHECK(!w.gate);
+    emu_run(1600);
 
     // editing: step 5 on, a note chosen, tempo changed; then the power goes and comes back
     hold(4); turn(7); emu_run(50); picture("step"); tap(ACCENT); let(4); CHECK(w.lights >> 4 & 1);

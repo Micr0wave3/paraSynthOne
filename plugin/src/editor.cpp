@@ -40,13 +40,13 @@ class Editor final : public IPlugView, public IPlugViewContentScaleSupport {
     IPlugFrame *frame = nullptr;
     HWND window = nullptr;
     ULONG_PTR gdi = 0;
-    int width = 1205, height = 630;
-    std::unique_ptr<G::Bitmap> panel, parts, back, canvas, knob[6], dial[5], key[2], lens[2], slider, screen;
+    int width = 1205, height = 740;
+    std::unique_ptr<G::Bitmap> panel, parts, back, canvas, knob[6], dial[5], key[4], lens[2], slider, screen;
     // what was drawn last
-    double drawn[PARAMS]; uint32_t lit = 0, pressed = 0; uint8_t bits[512] = {}; int turned = 0;
+    double drawn[PARAMS]; uint64_t lit = 0, pressed = 0; uint8_t bits[512] = {}; int turned = 0;
     // hands
     int hold = NOTHING, grabbed_turns = 0; double start = 0; POINT from{}; bool fine = false, moved = false;
-    uint32_t latched = 0;
+    uint64_t latched = 0;
     uint32_t edits = 0; int pattern = 0; DWORD idled = 0; int wheel = 0;
 
     float px(float mm) const { return mm*width/PANEL_W; }
@@ -108,7 +108,7 @@ public:
     }
     tresult PLUGIN_API removed() override {
         if (window) { drop(); for (int k = 0; k < KEYS; k++) if (latched >> k & 1) plugin->synth.key(k, false); latched = 0; HWND w = window; window = nullptr; DestroyWindow(w); }
-        for (auto *a : {&panel, &parts, &back, &canvas, &key[0], &key[1], &lens[0], &lens[1], &slider, &screen}) a->reset();
+        for (auto *a : {&panel, &parts, &back, &canvas, &key[0], &key[1], &key[2], &key[3], &lens[0], &lens[1], &slider, &screen}) a->reset();
         for (auto &a : knob) a.reset();
         for (auto &a : dial) a.reset();
         if (gdi) { G::GdiplusShutdown(gdi); gdi = 0; }
@@ -117,7 +117,7 @@ public:
 
 private:
     void opening(float f) {                              // half the pictures' size, and at most three quarters of the screen
-        ViewRect r(0, 0, (int)min(1205*f, GetSystemMetrics(SM_CXSCREEN)*.75f), 1);
+        ViewRect r(0, 0, (int)min({1205*f, GetSystemMetrics(SM_CXSCREEN)*.75f, GetSystemMetrics(SM_CYSCREEN)*.75f*PANEL_W/PANEL_H}), 1);
         checkSizeConstraint(&r);
         width = r.getWidth(); height = r.getHeight();
     }
@@ -138,7 +138,7 @@ private:
         g.DrawImage(panel.get(), G::Rect(0, 0, width, height), 0, 0, panel->GetWidth(), panel->GetHeight(), G::UnitPixel, &a);
         for (int i = 0; i < 6; i++) knob[i].reset(cut(KNOB[i]));
         for (int i = 0; i < 5; i++) dial[i].reset(cut(DIAL[i]));
-        key[0].reset(cut(KEY_UP[0])); key[1].reset(cut(KEY_DOWN[0])); lens[0].reset(cut(LENS_OFF[0])); lens[1].reset(cut(LENS_ON[0])); slider.reset(cut(SWITCH[0]));
+        key[0].reset(cut(KEY_UP[0])); key[1].reset(cut(KEY_DOWN[0])); key[2].reset(cut(SHARP_UP[0])); key[3].reset(cut(SHARP_DOWN[0])); lens[0].reset(cut(LENS_OFF[0])); lens[1].reset(cut(LENS_ON[0])); slider.reset(cut(SWITCH[0]));
         screen.reset(new G::Bitmap(512, 128, PixelFormat32bppPARGB)); dots();
     }
     void dots() {                                        // the display's 128 x 32 dots, each with a thin dark edge
@@ -151,6 +151,7 @@ private:
         screen->UnlockBits(&d);
     }
     void place(G::Graphics &g, G::Bitmap *b, float x, float y) { g.DrawImage(b, (int)lroundf(px(x)-b->GetWidth()/2.f), (int)lroundf(px(y)-b->GetHeight()/2.f), (int)b->GetWidth(), (int)b->GetHeight()); }
+    static bool sharp(int k) { return k >= KEY_C && 0x54a >> (k-KEY_C) & 1; }            // the black keys
     static double angle(double v) { return -150+300*v; }
     void draw(const RECT &r) {
         G::Graphics g(canvas.get());
@@ -173,7 +174,7 @@ private:
         if (seen(dialBox())) place(g, dial[((turned*3)%5+5)%5].get(), DIAL_AT.x, DIAL_AT.y);
         if (seen(switchBox())) place(g, slider.get(), SWITCH_AT.x+(plugin->value(WAVEFORM) >= .5 ? 1.3f : -1.3f), SWITCH_AT.y);
         for (int i = 0; i < KEYS; i++) {
-            if (seen(keyBox(i))) place(g, key[pressed >> i & 1].get(), KEY_AT[i].x+KEY_W/2, KEY_AT[i].y+KEY_H/2+(pressed >> i & 1 ? .25f : 0));
+            if (seen(keyBox(i))) place(g, key[sharp(i)*2+(pressed >> i & 1)].get(), KEY_AT[i].x+KEY_W/2, KEY_AT[i].y+KEY_H/2+(pressed >> i & 1 ? .25f : 0));
             if (seen(lensBox(i))) place(g, lens[lit >> i & 1].get(), LENS_AT[i].x, LENS_AT[i].y);
         }
         if (seen(screenBox())) {
@@ -205,8 +206,8 @@ private:
         if (s.sleeping()) s.idle(min<DWORD>(now-idled, 200)/1000.);
         idled = now;
         for (int i = 0; i < PARAMS; i++) if (double v = plugin->value(i); v != drawn[i]) { drawn[i] = v; if (i < KNOBS) redraw(knobBox(i)); else if (i == WAVEFORM) redraw(switchBox()); }
-        uint32_t l = s.lights() & ((1u << KEYS)-1);
-        for (uint32_t d = l^lit; d; d &= d-1) redraw(lensBox(__builtin_ctz(d)));
+        uint64_t l = s.lights() & ((1ull << KEYS)-1);
+        for (uint64_t d = l^lit; d; d &= d-1) redraw(lensBox(__builtin_ctzll(d)));
         lit = l;
         uint8_t b[512]; s.display(b);
         if (memcmp(b, bits, 512)) { memcpy(bits, b, 512); dots(); redraw(screenBox()); }
@@ -232,7 +233,7 @@ private:
     }
     void setKey(int k, bool down) {
         plugin->synth.key(k, down);
-        pressed = down ? pressed | 1u << k : pressed & ~(1u << k);
+        pressed = down ? pressed | 1ull << k : pressed & ~(1ull << k);
         redraw(keyBox(k));
     }
     void set(int id, double v) {
@@ -251,7 +252,7 @@ private:
         SetCapture(window);
         if (hold < KNOBS) { start = plugin->value(hold); plugin->begin(hold); }
         else if (hold == SWITCH_HIT) once(WAVEFORM, plugin->value(WAVEFORM) < .5);
-        else if (hold >= KEY_HIT) { int k = hold-KEY_HIT; if (latched >> k & 1) { latched &= ~(1u << k); setKey(k, false); hold = NOTHING; ReleaseCapture(); } else setKey(k, true); }
+        else if (hold >= KEY_HIT) { int k = hold-KEY_HIT; if (latched >> k & 1) { latched &= ~(1ull << k); setKey(k, false); hold = NOTHING; ReleaseCapture(); } else setKey(k, true); }
     }
     void drag(POINT p) {
         if (hold == NOTHING) return;
@@ -302,7 +303,7 @@ private:
         case WM_MOUSEMOVE: drag(p); return 0;
         case WM_LBUTTONUP: drop(); return 0;
         case WM_CAPTURECHANGED: if ((HWND)b != w) drop(); return 0;
-        case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: { int h = hit(p); if (h >= KEY_HIT && h != hold) { int k = h-KEY_HIT; latched ^= 1u << k; setKey(k, latched >> k & 1); } return 0; }
+        case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: { int h = hit(p); if (h >= KEY_HIT && h != hold) { int k = h-KEY_HIT; latched ^= 1ull << k; setKey(k, latched >> k & 1); } return 0; }
         case WM_RBUTTONUP: return 0;
         case WM_MOUSEWHEEL: ScreenToClient(w, &p); roll(p, GET_WHEEL_DELTA_WPARAM(a)); return 0;
         }

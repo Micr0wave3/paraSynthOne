@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include "app.h"
 
-static uint32_t down, seen, seen_at, now_ms;          // debounced buttons, and the last raw reading
+static uint64_t down, seen;                                   // debounced buttons, and the last raw reading
+static uint32_t seen_at, now_ms;
+static uint8_t sounding[13];                          // the note each held key started, plus one
+static int8_t kb_oct;                                 // the keyboard: 0 = C2 to C3
 static uint16_t held, edited;                         // steps held; whether that press changed something
 static uint8_t chain[16], chain_n;
 static bool used_mod;                                 // a held key has done something, so letting go does nothing more
@@ -66,7 +69,47 @@ static void clear(void) {                             // the same keys again bri
     store_dirty(p);
 }
 
+// ---------------------------------------------------------------- the keyboard
+static int kb_low(void) { return 12+12*kb_oct; }
+
+bool ui_key_held(uint8_t note) {
+    for (int k = 0; k < 13; k++) if (sounding[k] == note+1) return true;
+    return false;
+}
+
+static void key_up(int k) {
+    if (!sounding[k]) return;
+    uint8_t n = sounding[k]-1;
+    sounding[k] = 0;
+    if (ui_key_held(n)) return;                       // the other C still holds it
+    seq_live_off(n);
+    midi_out(0x80 | (set.channel ? set.channel-1 : 0), n+24, 0);
+}
+
+static void key_down(int k) {
+    int n = kb_low()+k;
+    if (KEY(B_PATTERN) || KEY(B_COPY) || KEY(B_LENGTH)) return;
+    if (held) {                                       // give the held steps this note
+        for (int i = 0; i < 16; i++) if (held >> i & 1) {
+            Step *s = &seq_pat()->s[i];
+            s->note = n;
+            s->flags = (s->flags & ~TIE) | ON;
+        }
+        edited |= held;
+        store_dirty(seq.cur);
+        if (seq.playing || seq.rec) return;           // heard at once, unless that would disturb something
+    }
+    bool acc = KEY(B_ACC);
+    if (acc || KEY(B_SLIDE)) used_mod = true;
+    if (ui_key_held(n)) midi_out(0x80 | (set.channel ? set.channel-1 : 0), n+24, 0);
+    sounding[k] = n+1;
+    seq_live_on(n, acc);
+    if (seq.rec && KEY(B_SLIDE) && seq.last_rec < 16) seq_pat()->s[seq.last_rec].flags |= SLIDE;
+    midi_out(0x90 | (set.channel ? set.channel-1 : 0), n+24, acc ? 120 : 80);
+}
+
 static void pressed(int b) {
+    if (b >= B_C) { key_down(b-B_C); return; }
     if (b < 16) {
         if (KEY(B_PATTERN)) { if (chain_n < 16) chain[chain_n++] = bank*16+b; used_mod = true; }
         else if (KEY(B_COPY)) { copy_to(bank*16+b); used_mod = true; }
@@ -100,8 +143,10 @@ static void pressed(int b) {
     case B_OCTDN: case B_OCTUP: {
         int d = b == B_OCTUP ? 1 : -1;
         if (KEY(B_PATTERN) || KEY(B_COPY)) { bank = clampi(bank+d, 0, 3); break; }
-        seq.oct = clampi(seq.oct+d, -2, 2);
-        char t[22]; sprintf(t, "OCTAVE %+d", seq.oct); ui_message(seq.oct ? t : "OCTAVE 0");
+        char t[22];
+        if (KEY(B_SHIFT)) { seq.oct = clampi(seq.oct+d, -2, 2); sprintf(t, seq.oct ? "PATTERN %+d" : "PATTERN 0", seq.oct); }
+        else { kb_oct = clampi(kb_oct+d, -1, 2); sprintf(t, "KEYS C%d-C%d", kb_oct+2, kb_oct+3); }
+        ui_message(t);
         break; }
     case B_ENC:
         page = page+1 < PAGES ? page+1 : -1;
@@ -110,6 +155,7 @@ static void pressed(int b) {
 }
 
 static void released(int b) {
+    if (b >= B_C) { key_up(b-B_C); return; }
     if (b < 16) {
         if (!(held >> b & 1)) return;
         held &= ~(1 << b);
@@ -137,7 +183,7 @@ static void turned(int d) {
     switch (page) {
     case -1: set.tempo = clampi(KEY(B_SHIFT) ? set.tempo+d : (set.tempo+(d > 0 ? 0 : 9))/10*10+10*d, 200, 3000); break;
     case P_CLOCK: set.clock = clampi(set.clock+d, 0, 3); break;
-    case P_CHANNEL: seq_live_clear(); set.channel = clampi(set.channel+d, 0, 16); break;
+    case P_CHANNEL: for (int k = 0; k < 13; k++) key_up(k); seq_live_clear(); set.channel = clampi(set.channel+d, 0, 16); break;
     case P_SEND: set.send_clock = d > 0; break;
     case P_CV: set.cv_in = d > 0; break;
     case P_FLIP: set.flip = d > 0; break;
@@ -148,14 +194,14 @@ static void turned(int d) {
     store_dirty(ID_SETTINGS);
 }
 
-void ui_scan(uint32_t raw, int turn, uint32_t ms) {
+void ui_scan(uint64_t raw, int turn, uint32_t ms) {
     now_ms = ms;
     if (set.cur != seq.cur) { set.cur = seq.cur; if (!seq.playing) store_dirty(ID_SETTINGS); }
     if (raw != seen) { seen = raw; seen_at = ms; }
     else if (raw != down && ms-seen_at >= 5) {        // steady for 5 ms
-        uint32_t ch = raw ^ down;
-        for (int b = 28; b >= 0; b--) if (ch >> b & 1) {
-            down ^= 1u << b;
+        uint64_t ch = raw ^ down;
+        for (int b = BUTTONS-1; b >= 0; b--) if (ch >> b & 1) {
+            down ^= 1ull << b;
             if (raw >> b & 1) pressed(b); else released(b);
         }
     }
@@ -163,8 +209,8 @@ void ui_scan(uint32_t raw, int turn, uint32_t ms) {
 }
 
 // ---------------------------------------------------------------- lights
-uint32_t ui_lights(void) {
-    uint32_t l = 0;
+uint64_t ui_lights(void) {
+    uint64_t l = 0;
     const Pattern *p = seq_pat();
     bool blink = now_ms/125 & 1;
     int at = seq.playing ? seq.step : seq.rec ? seq.rec_pos : -1;
@@ -187,8 +233,12 @@ uint32_t ui_lights(void) {
     if (seq.playing) l |= 1 << B_PLAY;
     if (seq.rec) l |= 1 << B_REC;
     if (KEY(B_SHIFT)) l |= 1 << B_SHIFT;
-    if (seq.oct < 0) l |= 1 << B_OCTDN;
-    if (seq.oct > 0) l |= 1 << B_OCTUP;
+    if (seq.oct ? seq.oct < 0 && blink : kb_oct < 0) l |= 1 << B_OCTDN;              // steady: the keyboard; blinking: the pattern
+    if (seq.oct ? seq.oct > 0 && blink : kb_oct > 0) l |= 1 << B_OCTUP;
+    if (held || vout.gate) {                          // the note sounding, or the held step's
+        int n = held ? p->s[show].note : voice_now(), k = n-kb_low();
+        l |= 1ull << (B_C+(k >= 0 && k <= 12 ? k : n%12));
+    }
     return l;
 }
 
@@ -263,5 +313,6 @@ void ui_draw(uint8_t *fb) {
     draw_text(fb, 0, 3, src[app_clock_source()], false);
     if (seq.queued >= 0) { pattern_name(n, seq.queued); sprintf(t, "NEXT %s", n); draw_text(fb, 66, 3, t, false); }
     else if (seq.chain_n) { sprintf(t, "CHAIN %d/%d", seq.chain_i+1, seq.chain_n); draw_text(fb, 66, 3, t, false); }
-    else if (seq.rec) draw_text(fb, 66, 3, "REC", false);
+    else if (seq.rec && seq.playing) draw_text(fb, 66, 3, "REC", false);
+    else if (seq.rec) { sprintf(t, "REC AT %d", (seq.rec_pos < seq_pat()->len ? seq.rec_pos : 0)+1); draw_text(fb, 66, 3, t, false); }
 }

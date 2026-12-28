@@ -4,7 +4,7 @@
 #include <stdint.h>
 typedef struct {
     // the world outside, set by the test
-    uint32_t buttons;                // 1 = pressed
+    uint64_t buttons;                // 1 = pressed
     uint16_t encoder;
     bool gate_in;
     double cv_in, tune_knob, v12, vdda;                    // volts, 0 to 1, volts, volts
@@ -12,7 +12,7 @@ typedef struct {
     bool osc_dead, no_display, cv_cable;
     // what the firmware does
     double dac[2];                   // volts
-    uint32_t lights;
+    uint64_t lights;
     bool lights_off, gate, trig, rel, acc, slide, muted;
     uint8_t screen[512];
     bool screen_on;

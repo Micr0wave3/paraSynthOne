@@ -245,9 +245,9 @@ static void storage(void) {
     CHECK(erases > 100);
 }
 
-static uint32_t raw;
-static void hold(int b) { raw |= 1u << b; for (int i = 0; i < 8; i++) ui_scan(raw, 0, ++t_ms); }
-static void let(int b) { raw &= ~(1u << b); for (int i = 0; i < 8; i++) ui_scan(raw, 0, ++t_ms); }
+static uint64_t raw;
+static void hold(int b) { raw |= 1ull << b; for (int i = 0; i < 8; i++) ui_scan(raw, 0, ++t_ms); }
+static void let(int b) { raw &= ~(1ull << b); for (int i = 0; i < 8; i++) ui_scan(raw, 0, ++t_ms); }
 static void tap(int b) { hold(b); let(b); }
 static void turn(int d) { ui_scan(raw, d, ++t_ms); }
 
@@ -280,18 +280,69 @@ static void panel(void) {
     srand(2);                                          // every key at random: nothing goes out of range
     uint8_t fb[512];
     for (int i = 0; i < 60000; i++) {
-        raw ^= 1u << rand() % 29;
+        int b = rand() % 42; raw ^= 1ull << (b < 29 ? b : b+3);
         for (int k = 0; k < 6; k++) ui_scan(raw, rand() % 9 ? 0 : rand() % 7-3, ++t_ms);
         run(4); ui_draw(fb); ui_lights(); ui_request();
         CHECK(seq.cur < PATTERNS && seq_pat()->len >= 1 && seq_pat()->len <= 16 && seq.step < 16 && voice_now() <= TOP_NOTE && seq.chain_n <= 16);
         for (int k = 0; k < 16; k++) CHECK(seq_pat()->s[k].note <= TOP_NOTE && (seq_pat()->s[k].flags & (ON|TIE)) != (ON|TIE));
     }
+    raw = 0; for (int i = 0; i < 8; i++) ui_scan(raw, 0, ++t_ms);
+    CHECK(!seq.live_n);                                // every key let go
+}
+
+#define LIT(k) (ui_lights() >> (B_C+(k)) & 1)
+static int sent(uint8_t st, uint8_t note) { int c = 0; for (int i = 0; i < out_n; i++) c += out[i][0] == st && out[i][1] == note; return c; }
+
+// here time also passes for the voice: it waits for the pitch before it raises the gate
+#define hold(b) do { hold(b); run(60); } while (0)
+#define let(b) do { let(b); run(60); } while (0)
+#define tap(b) do { hold(b); let(b); } while (0)
+static void keyboard(void) {
+    fresh(); raw = 0; for (int i = 0; i < 8; i++) ui_scan(0, 0, ++t_ms);
+    while (seq.rec) tap(B_REC);
+    for (int i = 0; i < 3; i++) tap(B_OCTDN);
+    tap(B_OCTUP);                                      // the random keys left the keyboard anywhere
+    Step *s = seq.pat[0].s;
+    for (int i = 0; i < 16; i++) s[i] = (Step){12, 0};
+    seq.pat[0].len = 16;
+    out_n = 0;
+    for (int k = 0; k < 13; k++) {                     // C2 to C3; each key lights itself and goes out over MIDI
+        hold(B_C+k); CHECK(vout.gate && !vout.acc && voice_now() == 12+k && ui_lights() >> B_C == 1ull << k);
+        let(B_C+k); CHECK(!vout.gate && !(ui_lights() >> B_C));
+        CHECK(sent(0x90, 36+k) == 1 && sent(0x80, 36+k) == 1);
+    }
+    for (int i = 0; i < 16; i++) CHECK(s[i].flags == 0);             // playing alone changes no step
+    hold(B_C); hold(B_C+4); CHECK(voice_now() == 16 && vout.slide); let(B_C+4); CHECK(voice_now() == 12 && vout.gate); let(B_C); CHECK(!vout.gate);
+    hold(B_ACC); hold(B_C+1); CHECK(vout.acc); let(B_C+1); let(B_ACC);
+    // octaves: the keys alone move the keyboard, with SHIFT the pattern; a held key keeps its note
+    tap(B_OCTUP); hold(B_C); CHECK(voice_now() == 24 && seq.oct == 0 && ui_lights() >> B_OCTUP & 1); tap(B_OCTUP); let(B_C); CHECK(!vout.gate && !seq.live_n);
+    for (int i = 0; i < 4; i++) tap(B_OCTUP);
+    hold(B_HIGH_C); CHECK(voice_now() == TOP_NOTE); let(B_HIGH_C);
+    for (int i = 0; i < 9; i++) tap(B_OCTDN);
+    hold(B_C); CHECK(voice_now() == 0); let(B_C); tap(B_OCTUP);
+    hold(B_C); tap(B_OCTDN); hold(B_HIGH_C); let(B_C); CHECK(vout.gate && voice_now() == 12); let(B_HIGH_C); CHECK(!vout.gate && !seq.live_n); tap(B_OCTUP);
+    hold(B_SHIFT); tap(B_OCTUP); let(B_SHIFT); CHECK(seq.oct == 1); hold(B_C); CHECK(voice_now() == 12); let(B_C);
+    hold(B_SHIFT); tap(B_OCTDN); let(B_SHIFT); CHECK(seq.oct == 0);
+    // held steps take the key's note
+    hold(3); hold(6); tap(B_C+10); let(6); let(3); CHECK(s[3].note == 22 && s[3].flags == ON && s[6].note == 22 && s[6].flags == ON && !vout.gate);
+    hold(3); CHECK(LIT(10)); tap(B_TIE); tap(B_C+1); let(3); CHECK(s[3].note == 13 && s[3].flags == ON);
+    hold(B_PATTERN); tap(B_C); let(B_PATTERN); CHECK(seq.cur == 0 && !vout.gate);
+    // recording step by step: keys, ACCENT and SLIDE held, tie and rest
+    tap(B_REC); tap(B_C+3); hold(B_ACC); tap(B_C+4); let(B_ACC); hold(B_SLIDE); tap(B_C+5); let(B_SLIDE); tap(B_TIE); tap(B_REST); tap(B_HIGH_C); tap(B_REC);
+    CHECK(s[0].note == 15 && s[0].flags == ON && s[1].note == 16 && s[1].flags == (ON|ACC) && s[2].note == 17 && s[2].flags == (ON|SLIDE));
+    CHECK(s[3].flags == TIE && s[4].flags == 0 && s[5].note == 24 && s[5].flags == ON);
+    // a computer that sends our own note back changes nothing
+    hold(B_C+2); int n = seq.live_n; midi_byte(SRC_USB, 0x90); midi_byte(SRC_USB, 38); midi_byte(SRC_USB, 80); CHECK(seq.live_n == n);
+    midi_byte(SRC_USB, 0x80); midi_byte(SRC_USB, 38); midi_byte(SRC_USB, 0); CHECK(vout.gate && seq.live_n == n); let(B_C+2); CHECK(!vout.gate);
+    // a playing pattern plays the lights
+    tap(B_PLAY); int seen = 0; for (int i = 0; i < 4000; i++) { run(1); if (vout.gate) { CHECK(LIT(voice_now()-12)); seen |= 1 << (voice_now()-12); } } tap(B_PLAY);
+    CHECK(seen >> 3 & 1 && seen >> 4 & 1 && seen >> 5 & 1);
 }
 
 int main(void) {
     _Static_assert(sizeof(Pattern) == 36 && sizeof(Settings) == 34 && sizeof(Tune) <= 40, "record size");
     fresh();
-    sequencer(); timing(); patterns(); midi(); clocks(); recording(); cv_gate(); pitch(); storage(); panel();
+    sequencer(); timing(); patterns(); midi(); clocks(); recording(); cv_gate(); pitch(); storage(); panel(); keyboard();
     printf("logic: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

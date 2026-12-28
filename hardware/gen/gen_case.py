@@ -5,7 +5,8 @@ Frame: control-board mm, x right, y towards the player, z up from the control bo
   tray     floor and walls up to the jacks' centre line, so the boards drop in from above
   lid      the flat playing surface; prints face down
   bar      raised cover over the jacks; prints face down; its front edge holds the lid's rear edge
-  buttons  4 translucent strips: narrow keys and round lenses on thin springs from one rail, over the buttons and their lights
+  buttons  6 translucent strips: narrow keys and round lenses on thin springs from one rail, over the buttons and their lights.
+           1 and 2 carry the white keys and steps 1 to 8, 3 and 4 steps 9 to 16; the sharps are a strip of their own, so they can be black
   knobs    15 mm shafts, the 20 mm dual pot, and the encoder;  switch cap for SAW / SQUARE
 Look: early-1980s silver box with black print. The print is 0.5 mm deep, and also comes as separate solids for a second colour."""
 import json, math, os, sys, tempfile
@@ -30,18 +31,22 @@ JACK_X = list(pc.JACKS.values())
 USB_X, USB_Z = 14.0, 1.63
 CORNERS = pc.CASE
 R_OUT = 2.5                                        # outer corners
-KEY_W, KEY_Y, STEP_Y = 6.6, (78.5, 86.9), (100.5, 108.9)       # the keys, above the lid
+KEY_W, KEY_L = 6.6, (-2.5, 5.9)                    # the keys above the lid, from their button's middle
 LENS_D, LENS_TOP, KEY_TOP = 4.4, 10.7, 12.6
 GAP_CAP = 0.3
 SWAP = 10.8                                        # above this height the strips are only keys: change filament here
-RAIL = (88.4, 90.9)
-GROUPS = [range(0, 4), range(4, 8), range(8, 12), range(12, 16)]
+BACK, FRONT = (88.4, 90.9), (110.4, 112.9)         # rails: between the upper and lower keys, and between those and the steps
+C, S, WHITE = pc.COL, control_board.STEPS, ("C", "D", "E", "F", "G", "A", "B", "HIGH C")
+STRIPS = {"buttons_1": ([*WHITE[:4], *S[:4]], FRONT, (C[0]+pc.PITCH/2, C[2]+pc.PITCH/2)), "buttons_2": ([*WHITE[4:], *S[4:8]], FRONT, (C[4]+pc.PITCH/2, C[6]+pc.PITCH/2)),
+          "buttons_3": (S[8:12], FRONT, (C[8]+pc.PITCH/2, C[10]+pc.PITCH/2)), "buttons_4": (S[12:], FRONT, (C[12]+pc.PITCH/2, C[14]+pc.PITCH/2)),
+          "buttons_black": (["C#", "D#", "F#", "G#", "A#"], BACK, (C[1], C[4])),
+          "buttons_right": (control_board.KEYS, BACK, (C[9]+pc.PITCH/2, C[11]+pc.PITCH/2, C[14]+pc.PITCH/2))}
 SWITCH = (pc.KNOB_X[2]+12, pc.ROW2)
 ENC = pc.KNOBS["TEMPO / VALUE"]
 POTS = {n: p for n, p in pc.KNOBS.items() if n != "TEMPO / VALUE"}
 OLED_X, OLED_Y = 184.5, pc.ROW1+3.81               # the display's pin 1
 VIEW = (OLED_X+5.1, OLED_X+29.5, OLED_Y+2.19-10.68, OLED_Y+2.19-3.1)       # x, x, y, y of the glass that may show
-STAGE = [(36.0, 92.0), (36.0, 24.0), (176.0, 92.0), (206.0, 78.0), (176.0, 50.0)]       # tray posts under the control board
+STAGE = [(36.0, 92.0), (36.0, 24.0), (176.0, 92.0), (206.0, 78.0), (176.0, 50.0), (42.2, 126.0), (117.8, 126.0), (193.4, 126.0)]       # tray posts under the control board
 
 
 def V(x, y, z=0.0):
@@ -125,16 +130,20 @@ def dial(x, y):
 
 
 def frame(d):
-    """The key field: border, bars between the fours, thin lines between the steps, and a black block behind each upper key and its light."""
-    x1, x2, y1, y2 = 4.0, W-4.0, 70.8, 115.6
-    out = [box(x1, x2, y1, y1+0.6, 0, d), box(x1, x2, y2-0.6, y2, 0, d), box(x1, x1+0.6, y1, y2, 0, d), box(x2-0.6, x2, y1, y2, 0, d)]
+    """The key field: border, bars between keyboard, octave and functions, a line above the steps, thin lines between keys, and black blocks behind the function keys."""
+    x1, x2, y1, y2, mid = 4.0, W-4.0, 70.8, 137.6, 114.8
+    out = [box(x1, x2, y1, y1+0.6, 0, d), box(x1, x2, y2-0.6, y2, 0, d), box(x1, x1+0.6, y1, y2, 0, d), box(x2-0.6, x2, y1, y2, 0, d), box(x1, x2, mid-0.25, mid+0.25, 0, d)]
+    out += [box(x-0.25, x+0.25, y1, mid, 0, d) for x in (pc.COL[8], pc.COL[10])]
     for c in range(15):
-        x, wide = (pc.COL[c]+pc.COL[c+1])/2, c in (3, 7, 11)
-        out.append(box(x-0.25, x+0.25, y1, y2, 0, d) if wide else box(x-0.2, x+0.2, 93.8, 109.2, 0, d))
-    x = [pc.COL[c] for c in pc.KEY_COL.values()]
-    t = joined(out+[box(x-5.3, x+5.3, y1+0.3, 88.0, 0, d) for x in x])
-    holes = [box(x-KEY_W/2-0.4, x+KEY_W/2+0.4, KEY_Y[0]-0.4, KEY_Y[1]+0.4, -1, d+1) for x in x]+[cyl(x, pc.KEYS_Y-pc.LED_UP, LENS_D+0.8, -1, d+1) for x in x]
-    return cq.Workplane("XY").newObject([t.val().cut(*[h.val() for h in holes])])
+        x = pc.COL[c]+pc.PITCH/2
+        out.append(box(x-0.25, x+0.25, mid, y2, 0, d) if c in (3, 7, 11) else box(x-0.2, x+0.2, 117.0, 131.2, 0, d))
+        if c < 7:                                                    # as on a piano: up to a sharp, or past where there is none
+            out.append(box(x-0.2, x+0.2, 73.0 if c in (2, 6) else 93.4, 109.6, 0, d))
+    keys = [pc.KEY_AT[n] for n in control_board.KEYS]
+    out += [box(x-5.3, x+5.3, y1+0.3 if y == pc.UPPER_Y else y-9.9, y+7.0, 0, d) for x, y in keys]
+    holes = [box(x-KEY_W/2-0.4, x+KEY_W/2+0.4, y+KEY_L[0]-0.4, y+KEY_L[1]+0.4, -1, d+1) for x, y in keys]+[cyl(x, y-pc.LED_UP, LENS_D+0.8, -1, d+1) for x, y in keys]
+    solid = cq.Workplane("XY").newObject([cq.Compound.makeCompound(joined(out).val().Solids())])
+    return cq.Workplane("XY").newObject([solid.val().cut(*[h.val() for h in holes])])
 
 
 class Body:
@@ -198,17 +207,13 @@ def pc_t():
     return join_boards.PCB_T
 
 
-def rows(col):
-    """(button's y, key's y range, which way the rail is) for every button in a column."""
-    out = [(pc.STEPS_Y, STEP_Y, -1)]
-    if col in pc.KEY_COL.values():
-        out.append((pc.KEYS_Y, KEY_Y, 1))
-    return out
+def span(y):
+    return y+KEY_L[0], y+KEY_L[1]
 
 
-def pegs(group):
-    xs = [pc.COL[c] for c in group]
-    return [(xs[0]+6.75, sum(RAIL)/2), (xs[2]+6.75, sum(RAIL)/2)]
+def pegs(name):
+    names, rail, at = STRIPS[name]
+    return [(x, sum(rail)/2) for x in at]
 
 
 def lid():
@@ -218,11 +223,11 @@ def lid():
     t = Body(t)
     for x, y in CORNERS[2:]:
         t = t.union(cyl(x, y, 8.6, 0.15, CEIL).intersect(shell(FIT-0.15, 3.35, 0, 20)))
-    for c in range(15):                                              # walls between the lights
-        x = (pc.COL[c]+pc.COL[c+1])/2
-        t = t.union(box(x-0.6, x+0.6, 95.5, 107.5, 2.7, CEIL))
-        if c not in (7, 8, 9, 10, 11):
-            t = t.union(box(x-0.6, x+0.6, 72.0, 84.0, 2.7, CEIL))
+    for row in (pc.UPPER_Y, pc.LOWER_Y, pc.STEPS_Y):                 # walls between the lights
+        xs = sorted(x for x, y in pc.KEY_AT.values() if y == row)
+        for a, b in zip(xs, xs[1:]):
+            if b-a < 13:
+                t = t.union(box((a+b)/2-0.5, (a+b)/2+0.5, row-9.0, row+3.0, 2.7, CEIL))
     v = VIEW
     t = t.union(box(v[0]-1.4, v[1]+1.4, v[2]-1.4, v[3]+1.4, 5.5, CEIL))                       # frame down to the display's glass
     t = t.cut(box(v[0], v[1], v[2], v[3], 0, 20))
@@ -233,12 +238,11 @@ def lid():
         t = t.cut(cyl(x, y, 11.0, 0, 20))
     t = t.cut(cyl(*ENC, 7.6, 0, 20))
     t = t.cut(box(SWITCH[0]-3.8, SWITCH[0]+3.8, SWITCH[1]-2.8, SWITCH[1]+2.8, 0, 20, 0.8))
-    for c in range(16):
-        for stem, ys, _ in rows(c):
-            x, g = pc.COL[c], GAP_CAP
-            t = t.cut(box(x-KEY_W/2-g, x+KEY_W/2+g, ys[0]-g, ys[1]+g, 0, 20, 0.6)).cut(cyl(x, stem-pc.LED_UP, LENS_D+2*g, 0, 20))
-    for g in GROUPS:
-        for x, y in pegs(g):
+    for x, stem in pc.KEY_AT.values():
+        ys, g = span(stem), GAP_CAP
+        t = t.cut(box(x-KEY_W/2-g, x+KEY_W/2+g, ys[0]-g, ys[1]+g, 0, 20, 0.6)).cut(cyl(x, stem-pc.LED_UP, LENS_D+2*g, 0, 20))
+    for n in STRIPS:
+        for x, y in pegs(n):
             t = t.union(cyl(x, y, 2.4, 5.4, CEIL))
     for x, y in CORNERS[2:]:                                         # heat-set inserts, 4 mm long
         t = t.cut(cyl(x, y, 4.0, 0, 5.2)).cut(cyl(x, y, 3.2, 5.1, 7.2))
@@ -256,14 +260,12 @@ def lid():
     x1, x2, y1, y2 = VIEW                                            # dark surround of the display
     t = t.cut(ink(lambda d: box(x1-3.4, x2+3.4, y1-3.4, y2+3.4, 0, d, 0.8).cut(box(x1-1.9, x2+1.9, y1-1.9, y2+1.9, -1, d+1)), TOP))
     t = t.cut(ink(frame, TOP)).cut(ink(lambda d: box(4.0, W-4.0, 46.3, 46.8, 0, d), TOP))
-    for n, c in pc.KEY_COL.items():
-        t = t.cut(text(n, 2.1, pc.COL[c], 90.6, TOP))
+    for n in control_board.KEYS+control_board.NOTES:
+        x, y = pc.KEY_AT[n]
+        t = t.cut(text(n.replace("HIGH ", ""), 2.1 if n in control_board.KEYS else 2.5, x, y+(9.6 if y == pc.UPPER_Y else 9.1), TOP))
     for i, x in enumerate(pc.COL):                                   # numbers left out of black boxes
-        t = t.cut(ink(lambda d: box(x-2.9, x+2.9, 110.5, 114.0, 0, d).cut(letters(str(i+1), 2.8, d+2).translate((x, -112.25, -1))), TOP))
-    x = (pc.COL[8]+pc.COL[11])/2
-    t = t.cut(ink(lambda d: letters("paraSynth One", 6.0, d, font=TITLE_FONT).translate((x, -77.6, 0)), TOP))
-    t = t.cut(ink(lambda d: stroke([(x-20, 82.4), (x+20, 82.4)], d), TOP))
-    return t.cut(ink(lambda d: letters("Analog Bass Synthesizer", 3.3, d, font=TITLE_FONT).translate((x, -86.0, 0)), TOP)).done()
+        t = t.cut(ink(lambda d: box(x-2.9, x+2.9, 132.5, 136.0, 0, d).cut(letters(str(i+1), 2.8, d+2).translate((x, -134.25, -1))), TOP))
+    return t.done()
 
 
 BAR_PEGS, BAR_PEG_Y = [66.0, 117.5, 165.0], 19.2
@@ -286,28 +288,32 @@ def bar():
     for n, x in list(pc.JACKS.items())+[("USB", USB_X)]:
         t = t.cut(text(n, 2.9, x, 6.6, BAR_TOP))
         t = t.cut(ink(lambda d: cq.Workplane("XY").polyline([(x-1.3, -3.4), (x+1.3, -3.4), (x, -1.2)]).close().extrude(d), BAR_TOP))
-    return t.done()
+    y = 13.3
+    t = t.cut(ink(lambda d: letters("paraSynth One", 5.0, d, "left", TITLE_FONT).translate((5.0, -y, 0)), BAR_TOP))
+    t = t.cut(ink(lambda d: letters("Analog Bass Synthesizer", 3.6, d, "right", TITLE_FONT).translate((W-5.0, -y, 0)), BAR_TOP))
+    return t.cut(ink(lambda d: box(52.0, W-62.0, y-0.25, y+0.25, 0, d), BAR_TOP)).done()
 
 
-def strip(group):
+def strip(name):
     z0 = 6.6
-    xs = [pc.COL[c] for c in group]
-    t = box(xs[0]-5.4, xs[-1]+5.4, *RAIL, z0, CEIL-0.1)
-    for x, y in pegs(group):
+    names, rail, _ = STRIPS[name]
+    xs = [pc.KEY_AT[n][0] for n in names]
+    t = box(min(xs)-5.4, max(xs)+5.4, *rail, z0, CEIL-0.1)
+    for x, y in pegs(name):
         t = t.union(cyl(x, y, 5.6, z0, CEIL-0.1)).cut(cyl(x, y, 2.8, 0, 20))
-    for c in group:
-        x = pc.COL[c]
-        for stem, ys, side in rows(c):                                                  # side: where the rail is, 1 = towards the player
-            led, base = stem-pc.LED_UP, z0+1.1
-            key = box(x-KEY_W/2, x+KEY_W/2, *ys, z0, KEY_TOP, 0.8).faces(">Z").edges().chamfer(0.4)
-            lens = cyl(x, led, LENS_D, z0, LENS_TOP).faces(">Z").edges().fillet(0.9)
-            foot = (ys[0]-1.0, ys[0]+4.5) if side > 0 else (led+1.0, ys[1]-2.0)         # plate under the lid that joins key, lens and springs
-            cap = key.union(lens).union(box(x-5.4, x+5.4, *foot, z0, base)).union(box(x-LENS_D/2, x+LENS_D/2, led, ys[0]+1, z0, base))
-            cap = cap.cut(cyl(x, stem, 4.0, 0, 8.65)).cut(cyl(x, led, 3.0, 0, 9.2))     # rests on the button's stem; light well
-            for u in (-1, 1):                                                           # the springs, either side of the key or lens
-                r = (foot[1]-0.3, RAIL[0]+0.2) if side > 0 else (RAIL[1]-0.2, foot[0]+0.3)
-                cap = cap.union(box(x+4.7*u-0.7, x+4.7*u+0.7, *r, z0, z0+0.6))
-            t = t.union(cap)
+    for n in names:
+        x, stem = pc.KEY_AT[n]
+        ys, side = span(stem), 1 if rail[0] > stem else -1                              # side: where the rail is, 1 = towards the player
+        led, base = stem-pc.LED_UP, z0+1.1
+        key = box(x-KEY_W/2, x+KEY_W/2, *ys, z0, KEY_TOP, 0.8).faces(">Z").edges().chamfer(0.4)
+        lens = cyl(x, led, LENS_D, z0, LENS_TOP).faces(">Z").edges().fillet(0.9)
+        foot = (ys[0]-1.0, ys[0]+4.5) if side > 0 else (led+1.0, ys[1]-2.0)             # plate under the lid that joins key, lens and springs
+        cap = key.union(lens).union(box(x-5.4, x+5.4, *foot, z0, base)).union(box(x-LENS_D/2, x+LENS_D/2, led, ys[0]+1, z0, base))
+        cap = cap.cut(cyl(x, stem, 4.0, 0, 8.65)).cut(cyl(x, led, 3.0, 0, 9.2))         # rests on the button's stem; light well
+        for u in (-1, 1):                                                               # the springs, either side of the key or lens
+            r = (foot[1]-0.3, rail[0]+0.2) if side > 0 else (rail[1]-0.2, foot[0]+0.3)
+            cap = cap.union(box(x+4.7*u-0.7, x+4.7*u+0.7, *r, z0, z0+0.6))
+        t = t.union(cap)
     return t
 
 
@@ -335,7 +341,7 @@ def switch_cap(side=-1):
     return t.cut(box(x-1.08, x+1.08, y-1.08, y+1.08, 0, 9.0))
 
 
-MAKE = {"tray": (tray,), "lid": (lid,), "bar": (bar,), "switch_cap": (switch_cap,), **{f"buttons_{i+1}": (strip, g) for i, g in enumerate(GROUPS)},
+MAKE = {"tray": (tray,), "lid": (lid,), "bar": (bar,), "switch_cap": (switch_cap,), **{n: (strip, n) for n in STRIPS},
         **{"knob_"+n: (knob, n) for n in ("pot", "dual", "encoder")}}
 
 
@@ -431,7 +437,7 @@ def print_pose(name, s):
 
 
 # ---------------------------------------------------------------- pictures
-CASE_C, INK_C, CAP_C, KEY_C, KNOB_C = (.57, .59, .62), (.06, .06, .07), (.45, .70, 1.0), (.66, .65, .60), (.60, .61, .62)
+CASE_C, INK_C, CAP_C, KEY_C, SHARP_C, KNOB_C = (.57, .59, .62), (.06, .06, .07), (.45, .70, 1.0), (.66, .65, .60), (.07, .07, .08), (.60, .61, .62)
 
 
 def render(items, path, eye, focus, size=(1800, 1100), zoom=1.0):
@@ -480,7 +486,7 @@ def picture(which):
         if not k.startswith("buttons"):
             return [(shape, col(k))]
         q = shape.BoundingBox(); cut = lambda a, b: shape.intersect(cq.Workplane("XY").box(400, 400, b-a, centered=(True, True, False)).translate((q.center.x, q.center.y, a)).val())
-        return [(cut(q.zmin-1, q.zmax-KEY_TOP+SWAP), CAP_C), (cut(q.zmax-KEY_TOP+SWAP, q.zmax+1), KEY_C)]
+        return [(cut(q.zmin-1, q.zmax-KEY_TOP+SWAP), CAP_C), (cut(q.zmax-KEY_TOP+SWAP, q.zmax+1), SHARP_C if k == "buttons_black" else KEY_C)]
     inks = {n: cq.importers.importStep(os.path.join(OUT, n+"_labels.step")).combine().val().moved(cq.Location((0, 0, 0.02))) for n in MAKE if n in ("lid", "bar") or n.startswith("knob")}
     up = lambda n, k: 0 if which != "exploded" else -45 if n == "tray" else 95 if k.startswith("knob") else 62 if n == "bar" else 45 if n == "lid" else 26
     items = []

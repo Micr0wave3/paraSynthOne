@@ -19,7 +19,8 @@ static int keys;
 #define R(a) regs[((a)-0x40000000)/4]
 
 // ---------------------------------------------------------------- the synth around the chip
-static uint32_t spi1_sh, lights_sh, buttons_sh;
+static uint32_t spi1_sh;
+static uint64_t lights_sh, buttons_sh;
 static uint64_t spi1_busy, spi2_busy;
 static bool spi2_full;
 static uint16_t spi2_rx;
@@ -53,9 +54,10 @@ static void pins_changed(int port, uint32_t was) {
     }
 }
 
-static uint32_t button_chain(void) {                  // what the four 74HC165 shift out, first bit on top
-    uint32_t b = ~w.buttons & 0x1fffffff;             // pressed = low; the last three inputs are grounded
-    return (b & 0xff) << 24 | (b >> 8 & 0xff) << 16 | (b >> 16 & 0xff) << 8 | b >> 24;
+static uint64_t button_chain(void) {                  // what the six 74HC165 shift out, first bit on top
+    uint64_t b = ~w.buttons & 0x1fff1fffffff, c = 0;  // pressed = low; the unused inputs, three on the fourth and three on the sixth, are grounded
+    for (int i = 0; i < 6; i++) c = c << 8 | (b >> 8*i & 0xff);
+    return c;
 }
 
 static double osc_hz(void) { return w.osc_base*pow(2, w.osc_slope*w.dac[0]); }
@@ -247,8 +249,8 @@ static void write(uint32_t a, uint32_t v, int size) {
     case 0x4000380c:
         NEED(1, 13, 2, 0); NEED(1, 14, 2, 0); NEED(1, 15, 2, 0); NEED(1, 10, 1, 0); NEED(1, 12, 1, 0);
         if (!buttons_sh) buttons_sh = button_chain();
-        spi2_rx = buttons_sh >> 16; buttons_sh = buttons_sh << 16 | 0xffff;
-        lights_sh = lights_sh << 16 | (v & 0xffff);
+        spi2_rx = buttons_sh >> 32; buttons_sh = (buttons_sh << 16 | 0xffff) & 0xffffffffffff;
+        lights_sh = (lights_sh << 16 | (v & 0xffff)) & 0xffffffffffff;
         spi2_busy = w.cycles+512; spi2_full = true; return;
     case 0x40013828: NEED(0, 9, 2, 1); if (w.cycles < din_busy) ERR("MIDI byte lost"); w.din[w.din_n++ & 4095] = v; din_busy = w.cycles+(uint64_t)(HZ/3125); return;
     case 0x40005404:

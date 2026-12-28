@@ -6,12 +6,13 @@ b = BOARD = Board("parasynth_control", "paraSynth One: control board", 201)
 R, C, D, Q = b.R, b.C, b.D, b.Q
 STEPS = [f"STEP {i}" for i in range(1, 17)]
 KEYS = ["PLAY", "REC", "PATTERN", "COPY", "LENGTH", "SHIFT", "OCT-", "OCT+", "ACCENT", "SLIDE", "TIE", "REST"]
+NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "HIGH C"]                  # the keyboard
 
 b.block("TO THE MAIN BOARD", "Sockets on the underside. Pin numbers match on both boards.")
 for name in ("digital", "analog1", "analog2"):
     b.add("SOCKET40", PINS[name], value=name)
 
-b.block("USB-C AND PROTECTION", "The only power input. About 380 mA with everything on.")
+b.block("USB-C AND PROTECTION", "The only power input. About 390 mA with everything on.")
 usb = {p: "GND" for p in ("A1", "A12", "B1", "B12", "SH")}
 usb.update({p: "VBUS" for p in ("A4", "A9", "B4", "B9")})
 usb.update({"A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DM", "B7": "USB_DM", "A8": None, "B8": None})
@@ -77,32 +78,35 @@ for n in ("ENC_A", "ENC_B"):
     R(10e3, "+3V3", n); C("10n", n)
 b.add("OLED", ["GND", "+3V3", "SCL", "SDA"]); C("10u", "+3V3"); C("100n", "+3V3")
 
-NAMES = STEPS+KEYS
+# in the order they are read, eight to a chip; the lights have the same order. ENC_SW is the encoder's push switch, which has no light
+NAMES = STEPS+KEYS+["ENC_SW", None, None, None]+NOTES
 IN165 = ["11", "12", "13", "14", "3", "4", "5", "6"]                        # D0..D7
 OUT595 = ["15", "1", "2", "3", "4", "5", "6", "7"]                         # QA..QH
-for g in range(4):
-    names = NAMES[g*8:g*8+8]
-    b.block(f"BUTTONS {names[0]} TO {names[-1]}", *(["Input 5 is the encoder's push switch. 6 to 8 are unused."] if g == 3 else []))
-    nets = [f"BTN{g*8+i+1}" for i in range(len(names))]
-    ins = nets+(["ENC_SW", "GND", "GND", "GND"] if g == 3 else [])
+for g in range(6):
+    names = NAMES[g*8:g*8+8]; names += [None]*(8-len(names)); used = [n for n in names if n and n != "ENC_SW"]
+    b.block(f"BUTTONS {used[0]} TO {used[-1]}", *(["Input 5 is the encoder's push switch. 6 to 8 are unused."] if g == 3 else []))
+    ins = ["GND" if n is None else n if n == "ENC_SW" else f"BTN{g*8+i+1}" for i, n in enumerate(names)]
     b.add("HC165", {**dict(zip(IN165, ins)), "1": "BTN_LOAD", "2": "SR_CLK", "15": "GND", "16": "+3V3", "8": "GND", "7": None,
-                    "10": "GND" if g == 3 else f"BTN_Q{g+2}", "9": "SR_MISO" if g == 0 else f"BTN_Q{g+1}"})
+                    "10": "GND" if g == 5 else f"BTN_Q{g+2}", "9": "SR_MISO" if g == 0 else f"BTN_Q{g+1}"})
     C("100n", "+3V3")
-    for net, name in zip(nets, names):
-        b.add("BUTTON", [net, "GND"], value=name)
+    for net, name in zip(ins, names):
+        if name in used:
+            b.add("BUTTON", [net, "GND"], value=name)
     for net in ins:
         if net != "GND":
             R(10e3, "+3V3", net)
-for g in range(4):
-    names = NAMES[g*8:g*8+8]
-    b.block(f"LIGHTS {names[0]} TO {names[-1]}", *(["About 1 mA each. Off until the controller pulls LED_OFF low."] if g == 0 else []))
-    lit = [f"LIT{g*8+i+1}" for i in range(len(names))]
-    b.add("HCT595", {**dict(zip(OUT595, lit+[None]*(8-len(lit)))), "16": "+5V", "8": "GND", "10": "+5V", "11": "SR_CLK", "12": "LED_LATCH",
-                     "13": "LED_OFF", "14": "SR_MOSI" if g == 0 else f"LED_Q{g}", "9": None if g == 3 else f"LED_Q{g+1}"})
+for g in range(6):
+    names = [None if n == "ENC_SW" else n for n in NAMES[g*8:g*8+8]]; names += [None]*(8-len(names)); used = [n for n in names if n]
+    b.block(f"LIGHTS {used[0]} TO {used[-1]}", *(["About 1 mA each. Off until the controller pulls LED_OFF low."] if g == 0 else []))
+    lit = [n and f"LIT{g*8+i+1}" for i, n in enumerate(names)]
+    b.add("HCT595", {**dict(zip(OUT595, lit)), "16": "+5V", "8": "GND", "10": "+5V", "11": "SR_CLK", "12": "LED_LATCH",
+                     "13": "LED_OFF", "14": "SR_MOSI" if g == 0 else f"LED_Q{g}", "9": None if g == 5 else f"LED_Q{g+1}"})
     C("100n", "+5V")
     if g == 0:
         R(10e3, "+3V3", "LED_OFF")
     for net, name in zip(lit, names):
+        if not name:
+            continue
         b.add("LED", {"2": net, "1": net+"K"}, value=name); R(2.2e3, net+"K", "GND")
 
 b.block("MECHANICAL")

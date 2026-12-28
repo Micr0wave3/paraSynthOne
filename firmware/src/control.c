@@ -43,6 +43,7 @@ void app_stop(void) {
 static void message(int src, uint8_t st, uint8_t a, uint8_t b) {
     uint8_t ch = (st & 15)+1;
     if (set.channel && set.channel != ch) return;
+    if ((st & 0xe0) == 0x80 && ui_key_held(fold(a-24, 0, TOP_NOTE))) return;             // our own key coming back from a computer
     switch (st & 0xf0) {
     case 0x90:
         if (b) { seq_live_on(fold(a-24, 0, TOP_NOTE), b >= 100); break; }

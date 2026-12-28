@@ -5,7 +5,7 @@
 #include <string.h>
 
 #define TICK_HZ 4000                 // the sound engine runs this often
-#define VERSION "1.0"
+#define VERSION "1.1"
 
 // ---- patterns
 enum { ON = 1, ACC = 2, SLIDE = 4, TIE = 8 };       // step flags. SLIDE: this note runs into the next one, as on the original
@@ -100,10 +100,12 @@ void flash_erase(uint32_t offset);   // one page
 void flash_half(uint32_t offset, uint16_t v);
 
 // ---- buttons, lights, display
-enum { B_PLAY = 16, B_REC, B_PATTERN, B_COPY, B_LENGTH, B_SHIFT, B_OCTDN, B_OCTUP, B_ACC, B_SLIDE, B_TIE, B_REST, B_ENC };
+enum { B_PLAY = 16, B_REC, B_PATTERN, B_COPY, B_LENGTH, B_SHIFT, B_OCTDN, B_OCTUP, B_ACC, B_SLIDE, B_TIE, B_REST, B_ENC,
+       B_C = 32, B_HIGH_C = 44, BUTTONS };                      // the keyboard, C to C. 0 to 15 are the steps
 enum { DO_NOTHING, DO_TUNE, DO_CVCAL, DO_UPDATE };
-void ui_scan(uint32_t raw, int turn, uint32_t ms);              // raw: one bit per button, 1 = pressed
-uint32_t ui_lights(void);
+void ui_scan(uint64_t raw, int turn, uint32_t ms);              // raw: one bit per button, 1 = pressed
+uint64_t ui_lights(void);            // one bit per light, in the buttons' order
+bool ui_key_held(uint8_t note);      // on the synth's own keyboard
 void ui_draw(uint8_t *fb);           // 128 x 32, one byte per 8 rows
 void ui_message(const char *s);
 int ui_request(void);                // something for the main loop to do
