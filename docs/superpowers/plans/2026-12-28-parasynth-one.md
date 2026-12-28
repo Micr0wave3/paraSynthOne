@@ -28,7 +28,6 @@ Later stages depend on values the earlier ones settle, so each gets its detailed
 - One 12 V analog supply with 6 V and 5.33 V references; no negative rail. USB draw below 400 mA.
 - Use on-hand values where simulation shows no meaningful change: 470, 680, 1.5k, 2.2k, 4.7k, 5.1k, 10k, 15k, 22k, 33k, 47k, 82k, 100k, 200k, 1M; 22 pF, 330 pF C0G. No X5R/X7R in filter, slide, accent or timing positions.
 - Pots come in 10k, 50k and 100k.
-- Commits end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 
 ## Review Focus
 

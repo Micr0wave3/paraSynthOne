@@ -1,8 +1,7 @@
 # paraSynth One: design
 
 *28 December 2026. Agreed in conversation: TB-303 clone on two stacked boards, a 100 x 100 mm
-four-layer main board under a two-layer control board, in a case about 30 mm thick.
-Items marked **(my call)** were chosen by Claude and not discussed. Change any of them.*
+four-layer main board under a two-layer control board, in a case about 30 mm thick.*
 
 ![Panel, to scale](assets/panel_sketch.svg)
 
