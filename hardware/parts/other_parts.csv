@@ -7,5 +7,5 @@ Qty,Item,For
 7,"2.54 mm pin header, pins","J4 (2 pins) and J5 (5 pins) on the main board, cut from a strip"
 1,4-pin 2.54 mm header,Display; often in the bag with the module
 1,"Main board, 100 x 100 mm, 4 layers, 1.6 mm",hardware/fab/main_gerbers.zip; five is the usual minimum
-1,"Control board, 235 x 120 mm, 2 layers, 1.6 mm",hardware/fab/control_gerbers.zip; five is the usual minimum
+1,"Control board, 235 x 142 mm, 2 layers, 1.6 mm",hardware/fab/control_gerbers.zip; five is the usual minimum
 2,"Paste stencil, 0.12 mm steel",Main board: underside only. Control board: front only

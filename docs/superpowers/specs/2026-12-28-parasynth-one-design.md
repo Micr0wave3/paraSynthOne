@@ -166,9 +166,10 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 | Five main boards, 100 x 100 mm, four layers | 13 |
 | Five control boards, 235 x 120 mm, two layers | 19 |
 | **Total before shipping and tax** | **111** |
-| Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
-| Two paste stencils | not priced |
-| Parts shipping and any import tax | not priced |
+| Board shipping without stencils, estimated from a quote of similar weight (UPS Express, to the USA) | 31 |
+| Two paste stencils, 380 x 280 mm, no frame | 14 |
+| Parts shipping (LCSC, slowest courier, to a European address) | 14 |
+| Import tax and courier clearance fees | not priced |
 
 One synth uses about USD 51 of the main parts; the rest is spares from minimum quantities. Counts
 come from the schematics. Footprints, pin numbers and heights were checked against datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
@@ -281,7 +282,7 @@ The first control board had only step buttons. The user asked for the original's
   control board rev 1.1 belong together. The lights add up to about 12 mA, about 390 mA in all.
 - **Behaviour (my call):** keys play live and record; with a step held they set its note. OCT moves the keyboard, SHIFT + OCT transposes the pattern. Lights follow the notes.
 - **Case:** 278 pairs checked, none touch. The black keys are a strip of their own, so they can be printed in black.
-- **Cost:** main parts about USD 71 instead of 69. Five control boards at 235 x 142 mm cost USD 22 instead of 19 (JLCPCB, 28 December 2026, green, lead-free finish), so the first order is about USD 116 before shipping and tax instead of 111. Shipping is still about USD 30.
+- **Cost:** main parts about USD 71 instead of 69. Five control boards at 235 x 142 mm cost USD 22 instead of 19 (JLCPCB, 28 December 2026, green, lead-free finish), so the first order is about USD 116 before shipping and tax instead of 111. Boards and both stencils together weigh about 2.6 kg; shipping them to a European address is about USD 45 (UPS). Both patterns would fit on one stencil: USD 7, and about USD 32 to ship (DHL, 1.7 kg).
 
 ## Acceptance checks
 
