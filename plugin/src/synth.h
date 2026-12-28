@@ -52,7 +52,7 @@ private:
     std::mutex busy;
     double rate = 48000, phase = 0;
     uint32_t ticks = 0;
-    bool was_playing = false, follow = true;             // follow: the sequencer runs when the host does
+    bool was_playing = false, follow = true;             // follow: the sequencer runs when the host does; PLAY sets it while the host runs, or by being lit when it starts
     double expected = 0;                                 // song position the next block should start at
     int64_t next = 0;                                    // next clock, 24 to the quarter note
     int applied = 0;                                     // pattern control's value already acted on

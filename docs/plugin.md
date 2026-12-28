@@ -1,6 +1,6 @@
 # paraSynth One plugin: manual
 
-For version 1.1.0, a VST3 instrument for 64-bit Windows. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
+For version 1.1.1, a VST3 instrument for 64-bit Windows. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
 64 patterns of up to 16 steps.
 
 1. [Install](#1-install)
@@ -36,8 +36,7 @@ It has been tried in REAPER 7 only. Other DAWs that load VST3 instruments should
 3. While it plays, drag **CUTOFF** up and down, then **RESONANCE** and **ENV MOD**.
 4. Stop the DAW. Click a key on the panel's keyboard to play it by hand.
 
-**PLAY** on the panel runs the pattern without the DAW, at the synth's own tempo. Leave PLAY lit, or the pattern won't start with the song: see
-[pattern or notes](#pattern-or-notes).
+**PLAY** on the panel runs the pattern without the DAW, at the synth's own tempo. Click it again to stop.
 
 ## 3. The panel
 
@@ -192,8 +191,8 @@ The synth plays either its pattern or the notes on the track. It changes over by
 | **Pattern** | Runs whenever the song runs, locked to its tempo. It is counted from bar 1, so wherever you start, you hear the steps that belong there |
 | **Notes on the track** | The first one that arrives while the song runs stops the pattern. The display says NOTES FROM HOST. From then on only the track plays |
 
-**PLAY gives the song back to the pattern.** It is also the switch for the pattern in the song: if you last used PLAY to *stop* the pattern, it stays silent when the
-song starts, until you click PLAY again. The project remembers this.
+**PLAY gives the song back to the pattern.** While the song runs, PLAY switches the pattern on and off for the song, and the project remembers that. While the song is
+stopped, you can start and stop the pattern with PLAY to try it, and the song stays as it was. If PLAY is lit when the song starts, the pattern plays in the song.
 
 To play over a running pattern, click keys on the panel. A held key takes over, and the pattern comes back when you let go. A MIDI keyboard counts as notes on the track,
 so it stops the pattern, unless REC is lit.
@@ -248,7 +247,7 @@ tempo comes from the DAW.
 | | |
 |---|---|
 | **The DAW doesn't list it** | Check that you copied the folder `paraSynth One.vst3`, not only the file inside, and scan again. It needs a 64-bit DAW that loads VST3 |
-| **The song runs, the pattern doesn't** | Click PLAY. If that doesn't help, set CLOCK FROM to AUTO, and check that the pattern on the display isn't empty |
+| **The song runs, the pattern doesn't** | Click PLAY while the song runs. If that doesn't help, set CLOCK FROM to AUTO, and check that the pattern on the display isn't empty |
 | **PLAY is lit but nothing plays** | CLOCK FROM is set to HOST and the song is stopped, or it is set to MIDI IN |
 | **The pattern stopped when I played my keyboard** | The notes took over. Click PLAY. To record into the pattern instead, click REC first |
 | **Notes on the track are silent** | MIDI CHANNEL is set to another channel. Set it to ALL |

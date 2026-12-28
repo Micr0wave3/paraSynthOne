@@ -79,7 +79,7 @@ void Synth::tick() {                                     // TICK_HZ times a seco
         fw->ui_scan(keys, turns.exchange(0), ticks/4);
         fw->skip_pages();
         if (fw->seq.playing != ran) {                    // the player pressed PLAY
-            follow = fw->seq.playing;
+            if (was_playing) follow = fw->seq.playing;   // with the song stopped it is only being tried
             if (fw->on_host() && was_playing) sync(false);
         }
         int after = fw->seq.queued >= 0 ? fw->seq.queued : fw->seq.cur;
@@ -127,7 +127,7 @@ void Synth::process(float *out, int n, const Transport &t, const NoteEvent *note
         fw->host_present();
         bool jumped = std::fabs(t.ppq-expected) > per*n+1e-3;
         if (jumped || !was_playing) next = (int64_t)std::ceil(t.ppq*24-1e-6);
-        if (!was_playing) { was_playing = true; if (follow) sync(true); }
+        if (!was_playing) { was_playing = true; follow |= fw->seq.playing; if (follow) sync(true); }
         else if (jumped && fw->on_host()) sync(false);
     } else if (was_playing) {
         was_playing = false;
@@ -190,7 +190,7 @@ std::vector<uint8_t> Synth::save() {
     std::lock_guard<std::mutex> g(busy);
     memcpy(s.magic, "PSO1", 4);
     for (int i = 0; i < PARAMS; i++) s.param[i] = (float)param[i];
-    s.tempo = fw->set.tempo; s.clock = fw->set.clock; s.channel = fw->set.channel; s.follow = follow;
+    s.tempo = fw->set.tempo; s.clock = fw->set.clock; s.channel = fw->set.channel; s.follow = follow || fw->seq.playing;
     s.cur = fw->seq.queued >= 0 ? fw->seq.queued : fw->seq.cur;
     memcpy(s.pat, fw->seq.pat, sizeof s.pat);
     memcpy(v.data(), &s, sizeof s);

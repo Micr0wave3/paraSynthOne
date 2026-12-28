@@ -92,6 +92,18 @@ int main(int argc, char **argv) {
         CHECK(n >= 1, "%d", n); CHECK(h.heard.back().at > h.pos-48000); }
     {   // PLAY with the host stopped uses the synth's own tempo
         Host h; h.press(K_PLAY); h.run(4); int n = 0; for (auto &x : h.heard) n += x.on; CHECK(n >= 24, "%d notes, peak %g", n, h.peak(0)); CHECK(h.s.lights() >> 16 & 1); h.press(K_PLAY); h.run(.1); CHECK(!(h.s.lights() >> 16 & 1)); }
+    for (bool awake : {true, false}) {                   // trying a pattern before the song starts, with or without audio running, changes nothing for the song
+        Host h; auto press = [&] { if (awake) { h.press(K_PLAY); return; } h.s.key(K_PLAY, true); h.s.idle(.02); h.s.key(K_PLAY, false); h.s.idle(.02); };
+        press(); CHECK(h.s.lights() >> 16 & 1); if (awake) h.run(1); press(); h.run(.1); CHECK(!(h.s.lights() >> 16 & 1));
+        int64_t t = h.pos; h.playing = true; h.run(5); on_grid(h.heard, 0, h.rate, h.tempo, t, 28, "after trying the pattern"); }
+    {   // left running, it goes over to the song
+        Host h; h.press(K_PLAY); h.run(1.3); int64_t t = h.pos; h.playing = true; h.run(5); on_grid(h.heard, 0, h.rate, h.tempo, t, 28, "PLAY left lit"); }
+    {   // PLAY while the song runs switches the pattern off for the song, and trying it in between doesn't switch it back on
+        Host h; h.playing = true; h.run(1); h.press(K_PLAY); h.playing = false; h.run(.1);
+        for (int i = 0; i < 2; i++) { int64_t t = h.pos; h.playing = true; h.run(2); CHECK(std::none_of(h.heard.begin(), h.heard.end(), [&](auto &x) { return x.on && x.at >= t; }), "song %d", i+1); h.playing = false; h.run(1); if (!i) { h.press(K_PLAY); h.run(1); h.press(K_PLAY); h.run(.1); } }
+        // but leaving it lit does, also in a project saved at that moment
+        h.press(K_PLAY); h.run(.5); auto v = h.s.save(); int64_t t = h.pos; h.ppq = 0; h.playing = true; h.run(5); on_grid(h.heard, 0, h.rate, h.tempo, t, 28, "lit again");
+        Host g; CHECK(g.s.load(v.data(), v.size())); g.playing = true; g.run(5); on_grid(g.heard, 0, g.rate, g.tempo, 0, 28, "saved while lit"); }
     {   // in tune at every note and rate
         double worst = 0;
         for (double r : {44100., 48000., 96000., 192000.}) for (int note = 24; note <= 72; note += r == 48000 ? 1 : 12) {
