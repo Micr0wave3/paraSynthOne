@@ -1,6 +1,5 @@
 #include "panel.h"
 #include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -24,6 +23,7 @@ void Panel::open() { edits = c.synth.edits(); pattern = c.synth.pattern(); idled
 
 void Panel::close() {
     drop();
+    if (asking >= 0) { c.synth.learn(-1); asking = NOTHING; }
     if (clicked) { clicked = 0; c.synth.key(KEY_ENCODER, false); }
     for (int k = 0; k < KEYS; k++) if (latched >> k & 1) setKey(k, false);
     latched = 0;
@@ -46,9 +46,11 @@ void Panel::draw(const Area &r) {
         picture(PIC_KNOB+(int)floor((a+360)/2+.5)%6, px(p.x), px(p.y));
         float s = (float)sin(a*3.14159265/180), k = (float)cos(a*3.14159265/180);
         needle(px(p.x+1.6f*s), px(p.y-1.6f*k), px(p.x+6.3f*s), px(p.y-6.3f*k), px(.9f));
+        if (i == asking && glow) picture(PIC_LENS+1, px(p.x), px(p.y));
     }
     if (dialBox().meets(r)) picture(PIC_DIAL+((turned*3)%5+5)%5, px(DIAL_AT.x), px(DIAL_AT.y));
     if (switchBox().meets(r)) picture(PIC_SWITCH, px(SWITCH_AT.x+(c.value(WAVEFORM) >= .5 ? 1.3f : -1.3f)), px(SWITCH_AT.y));
+    if (asking == WAVEFORM && glow && area_of(WAVEFORM).meets(r)) picture(PIC_LENS+1, px(SWITCH_AT.x), px(SWITCH_AT.y));
     for (int i = 0; i < KEYS; i++) {
         bool down = pressed >> i & 1;
         if (keyBox(i).meets(r)) picture(PIC_KEY+sharp(i)*2+down, px(KEY_AT[i].x+KEY_W/2), px(KEY_AT[i].y+KEY_H/2+(down ? .25f : 0)));
@@ -66,6 +68,16 @@ void Panel::tick() {
     if (s.sleeping()) s.idle(std::min<int64_t>(now-idled, 200)/1000.);
     idled = now;
     if (clicked && now-clicked >= 60) { clicked = 0; s.key(KEY_ENCODER, false); }
+    if (asking >= 0) {
+        int64_t t = now-asked;
+        if (s.learning() != asking) { redraw(area_of(asking)); asking = NOTHING; }                 // it has its controller
+        else if (t > 30000) { s.learn(-1); say(asking, "", " UNCHANGED"); redraw(area_of(asking)); asking = NOTHING; }
+        else {
+            if (bool g = t/300%2 == 0; g != glow) { glow = g; redraw(area_of(asking)); }
+            char w[24]; snprintf(w, sizeof w, "NOW CC %d", s.cc_of(asking));
+            if (t/1200%2 && s.cc_of(asking) >= 0) s.show(w); else say(asking, "LEARN ", "");
+        }
+    }
     for (int i = 0; i < PARAMS; i++) if (double v = c.value(i); v != drawn[i]) { drawn[i] = v; if (i < KNOBS) redraw(knobBox(i)); else if (i == WAVEFORM) redraw(switchBox()); }
     uint64_t l = s.lights() & ((1ull << KEYS)-1);
     for (uint64_t d = l^lit; d; d &= d-1) redraw(lensBox(__builtin_ctzll(d)));
@@ -95,16 +107,25 @@ void Panel::setKey(int k, bool down) {
     redraw(keyBox(k));
 }
 
+void Panel::say(int id, const char *before, const char *after) { char t[64]; snprintf(t, sizeof t, "%s%s%s", before, PARAM_NAMES[id], after); c.synth.show(t); }
+
+void Panel::ask(int id) {                                // -1: not any more
+    if (asking >= 0) redraw(area_of(asking));
+    asking = id < 0 ? NOTHING : id; asked = now_ms(); glow = true;
+    c.synth.learn(id);
+    if (id >= 0) { say(id, "LEARN ", ""); redraw(area_of(id)); }
+}
+
 void Panel::set(int id, double v) {
     c.edit(id, v);
     char a[32], t[64]; param_text(id, c.value(id), a, sizeof a);
     if (id != TUNE && id != WAVEFORM) if (char *dot = strchr(a, '.')) *dot = 0;
     snprintf(t, sizeof t, "%s %s", PARAM_NAMES[id], a);
-    for (char *p = t; *p; p++) *p = (char)toupper(*p);
     c.synth.show(t);
 }
 
 void Panel::press(int x, int y, bool twice, bool shift) {
+    if (asking >= 0) { if (c.synth.learning() == asking) say(asking, "", " UNCHANGED"); ask(-1); }
     if (int h = hit(x, y); twice && h >= 0 && h < KNOBS) { drop(); once(h, PARAM_DEFAULTS[h]); return; }
     drop();
     hold = hit(x, y); from_x = x; from_y = y; moved = false; fine = shift; grabbed_turns = 0;
@@ -120,6 +141,12 @@ void Panel::press(int x, int y, bool twice, bool shift) {
 
 void Panel::latch(int x, int y) {
     int h = hit(x, y);
+    if (int id = h == SWITCH_HIT ? (int)WAVEFORM : h; id >= 0 && (id < KNOBS || h == SWITCH_HIT)) {   // a knob: once to learn, once more to unlink
+        if (hold != NOTHING) return;
+        if (asking != id || c.synth.learning() != id) { ask(id); return; }
+        ask(-1); c.synth.forget(id); say(id, "", " NO CC");
+        return;
+    }
     if (h < KEY_HIT || h == hold) return;
     latched ^= 1ull << (h-KEY_HIT);
     setKey(h-KEY_HIT, latched >> (h-KEY_HIT) & 1);

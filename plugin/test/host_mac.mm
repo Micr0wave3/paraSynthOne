@@ -123,6 +123,8 @@ static void au_checks(const std::string &folder) {
     press(16); live(.6); press(16); size_t e = a.played.size(); a.playing = true; live(1.7); CHECK(a.ons(e) > 8); CHECK(h.save(folder+"/au_play.png")); a.playing = false; live(.6);
     // no audio at all: the panel still answers
     { was = a.state(); pump(.4); Spot p = key_at(9); h.down(p.x, p.y); pump(.12); h.up(p.x, p.y); pump(.12); CHECK(![a.state() isEqual:was]); }
+    // MIDI learn: right-click RESONANCE, move controller 21; the host hears of it
+    { was = a.state(); h.right(KNOB_AT[2].x, KNOB_AT[2].y); live(.1); CHECK(h.save(folder+"/au_learn.png")); int n = a.values; MusicDeviceMIDIEvent(a.u, 0xb4, 21, 127, 30); live(.1); CHECK(a.get(2) == 100 && a.values > n && a.last == 2); CHECK(![a.state() isEqual:was]); MusicDeviceMIDIEvent(a.u, 0xb4, 71, 0, 0); live(.1); CHECK(a.get(2) == 100); }
     // the host closes the unit first, then the panel
     a.close(); h.down(KNOB_AT[2].x, KNOB_AT[2].y); h.move(KNOB_AT[2].x, KNOB_AT[2].y-5); pump(.1);
     [v removeFromSuperview];
@@ -148,6 +150,7 @@ static void vst_checks(const char *path, const std::string &folder) {
         live(.1);
         h.down(KNOB_AT[1].x, KNOB_AT[1].y); h.move(KNOB_AT[1].x, KNOB_AT[1].y-10); CHECK(r.h.open == 1); h.up(KNOB_AT[1].x, KNOB_AT[1].y-10); CHECK(r.h.open == 0 && r.h.last == 1 && r.h.value > .5 && r.h.value < .7);
         auto was = state(); int dirty = r.h.dirty; Spot p = key_at(4); h.down(p.x, p.y); live(.04); h.up(p.x, p.y); live(.04); CHECK(state() != was); CHECK(r.h.dirty > dirty);
+        h.right(KNOB_AT[2].x, KNOB_AT[2].y); live(.1); r.cc(21, 1); CHECK(r.e->getParamNormalized(2) == 1);
         r.playing = true; live(1.7); CHECK(h.save(folder+"/vst_play.png")); CHECK(r.peak(0) > .1);
         ViewRect n(0, 0, 723, 900); CHECK(v->checkSizeConstraint(&n) == kResultTrue); CHECK(std::abs(n.getWidth()*148-n.getHeight()*241) < 241);
         n = ViewRect(0, 0, 723, 444); CHECK(v->onSize(&n) == kResultOk); pump(.05); CHECK(h.save(folder+"/vst_small.png"));

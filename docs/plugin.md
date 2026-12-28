@@ -1,6 +1,6 @@
 # paraSynth One plugin: manual
 
-For version 1.1.1: a VST3 instrument for 64-bit Windows, and an Audio Unit and VST3 instrument for the Mac. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
+For version 1.2.0: a VST3 instrument for 64-bit Windows, and an Audio Unit and VST3 instrument for the Mac. It is a bass synth with one oscillator, a resonant filter, accents and slides, and a sequencer with
 64 patterns of up to 16 steps.
 
 1. [Install](#1-install)
@@ -33,7 +33,7 @@ It has been tried in REAPER 7 only. Other DAWs that load VST3 instruments should
 
 For macOS 11 or later, on Apple silicon and Intel.
 
-1. Download [paraSynth-One-1.1.1-mac.zip](https://github.com/Micr0wave3/paraSynthOne/raw/main/plugin/mac/paraSynth-One-1.1.1-mac.zip) and unpack it. There are two plugins in it. You need one, and both together do no harm.
+1. Download [paraSynth-One-1.2.0-mac.zip](https://github.com/Micr0wave3/paraSynthOne/raw/main/plugin/mac/paraSynth-One-1.2.0-mac.zip) and unpack it. There are two plugins in it. You need one, and both together do no harm.
 2. In the Finder, choose **Go**, then **Go to Folder**, type the folder below, and copy the plugin there. Make the folder if it isn't there.
 
    | Plugin | For | Folder |
@@ -98,7 +98,7 @@ The jack names along the top belong to the hardware. They do nothing here.
 | **Hold a button down** | **Right-click** it. It stays down until you click it again, with either mouse button. On a Mac, a two-finger click or Control-click does the same |
 | **Window size** | Drag the window's edge. The Audio Unit's panel has one size |
 
-**Right-click is the one to remember.** Many things need one button held while you press another, and a mouse can only press one at a time.
+**Right-click is the one to remember.** On a knob it links a [MIDI controller](#knobs-on-a-midi-controller); on a button it holds. Many things need one button held while you press another, and a mouse can only press one at a time.
 Where this manual says *hold*, right-click the button, do the rest, then right-click it again to let go.
 
 SHIFT on the panel and the Shift key on the computer are different things.
@@ -226,6 +226,10 @@ stopped, you can start and stop the pattern with PLAY to try it, and the song st
 To play over a running pattern, click keys on the panel. A held key takes over, and the pattern comes back when you let go. A MIDI keyboard counts as notes on the track,
 so it stops the pattern, unless REC is lit.
 
+**To play a second melody over the pattern,** put the synth on a second track as well: the first copy plays its pattern, and you play the second from your MIDI keyboard.
+On the second copy, click PLAY once while the song runs, to switch its own pattern off. Then turn on that track's input monitoring; in REAPER, arm the track too. Nothing is recorded
+unless you press record.
+
 ### Writing notes for it
 
 - It plays one note at a time.
@@ -239,11 +243,32 @@ so it stops the pattern, unless REC is lit.
 Every sound knob, WAVEFORM and VOLUME can be automated, and so can the pattern, from A1 to D16. A pattern change waits for the end of the one that plays. TEMPO follows the DAW, so it
 isn't in the list.
 
-These MIDI controllers work without any setup:
+### Knobs on a MIDI controller
+
+![RESONANCE waiting for a controller, and the display after one moved](images/plugin_learn.png)
+
+1. Send the controller's MIDI to the synth's track, as you would to play notes.
+2. **Right-click a knob** on the panel, or the WAVEFORM switch. It blinks blue, and the display says LEARN and its name.
+3. **Move a knob or slider on your controller.** The display shows the link, such as RESONANCE = CC 21, and the two move together from then on.
+
+| | |
+|---|---|
+| **Give up** | Click anything on the panel. After half a minute it gives up by itself |
+| **Remove a link** | Right-click the knob twice. The display says NO CC |
+| **See a knob's link** | Right-click it. The display alternates between LEARN and NOW CC with the number. Click to leave it as it is |
+
+A controller moves one knob: link it to another and the first one lets go. A linked knob jumps to where the controller is as soon as you move that. On controllers with endless
+knobs, set them to send absolute values. TEMPO and the buttons can't be linked.
+
+The links are saved with the project. To have yours in every project, save them in a preset in your DAW and make that the default.
+
+Until you change them, these are linked:
 
 | CC | 74 | 71 | 75 | 7 | 5 |
 |---|---|---|---|---|---|
 | | CUTOFF | RESONANCE | DECAY | VOLUME | SLIDE TIME |
+
+In the DAW's list of parameters you may see 120 named MIDI CC. They carry the controllers to the synth. Automate the knobs instead.
 
 ### Getting the notes out
 
@@ -254,7 +279,7 @@ Accents go out at velocity 120, other notes at 80, and slides as overlapping not
 
 | Saved | Not saved |
 |---|---|
-| All knobs, all 64 patterns, the chosen pattern, the synth's tempo, both settings, and whether the pattern runs with the song | Chains, the transposition, the keyboard's octave |
+| All knobs, all 64 patterns, the chosen pattern, the synth's tempo, both settings, the links to MIDI controllers, and whether the pattern runs with the song | Chains, the transposition, the keyboard's octave |
 
 Each copy of the plugin has its own patterns. A preset saved in the DAW holds them too, so that is a way to carry patterns to another project. Loading one replaces all 64.
 
@@ -281,6 +306,7 @@ tempo comes from the DAW.
 | **PLAY is lit but nothing plays** | CLOCK FROM is set to HOST and the song is stopped, or it is set to MIDI IN |
 | **The pattern stopped when I played my keyboard** | The notes took over. Click PLAY. To record into the pattern instead, click REC first |
 | **Notes on the track are silent** | MIDI CHANNEL is set to another channel. Set it to ALL |
+| **A knob on the controller does nothing** | Link it: right-click the knob on the panel, then move the one on the controller. If the display keeps saying LEARN, the controller's MIDI isn't reaching the track |
 | **Every note is accented** | Velocities are 100 or more. Lower them |
 | **The buttons act strangely, or a note hangs** | Something is still held by a right-click: look for a button drawn pressed, and click it. Closing the window also lets go of everything |
 | **The pattern plays in the wrong octave** | It is transposed: the light over OCT+ or OCT- blinks. Hold SHIFT and click the other one |
@@ -306,6 +332,7 @@ Hold = right-click, and right-click again to let go.
 | Tempo in tenths | hold SHIFT + TEMPO |
 | Settings | click TEMPO |
 | Give the song back to the pattern | PLAY |
+| Link a knob to a controller | right-click the knob, move the controller |
 
 How the sound is made, how close it is to the circuit, and how to build the plugin: [plugin/README.md](../plugin/README.md).
 

@@ -36,13 +36,13 @@ struct Queue : Vst::IParamValueQueue {
     Vst::ParamID PLUGIN_API getParameterId() override { return id; }
     int32 PLUGIN_API getPointCount() override { return (int32)p.size(); }
     tresult PLUGIN_API getPoint(int32 i, int32 &o, Vst::ParamValue &v) override { o = p[i].first; v = p[i].second; return kResultOk; }
-    tresult PLUGIN_API addPoint(int32, Vst::ParamValue, int32 &) override { return kResultFalse; }
+    tresult PLUGIN_API addPoint(int32 o, Vst::ParamValue v, int32 &i) override { i = (int32)p.size(); p.push_back({o, v}); return kResultOk; }
 };
 struct Changes : Vst::IParameterChanges {
     std::vector<Queue> q; COMMON(Vst::IParameterChanges)
     int32 PLUGIN_API getParameterCount() override { return (int32)q.size(); }
     Vst::IParamValueQueue *PLUGIN_API getParameterData(int32 i) override { return &q[i]; }
-    Vst::IParamValueQueue *PLUGIN_API addParameterData(const Vst::ParamID &, int32 &) override { return nullptr; }
+    Vst::IParamValueQueue *PLUGIN_API addParameterData(const Vst::ParamID &id, int32 &i) override { for (i = 0; i < (int32)q.size(); i++) if (q[i].id == id) return &q[i]; q.emplace_back(); q[i].id = id; return &q[i]; }
 };
 struct Events : Vst::IEventList {
     std::vector<Vst::Event> e; COMMON(Vst::IEventList)
@@ -70,7 +70,7 @@ struct Handler : Vst::IComponentHandler, Vst::IComponentHandler2 {
 
 struct Rack {                                            // one instance and its transport
     Vst::IComponent *c = nullptr; Vst::IAudioProcessor *a = nullptr; Vst::IEditController *e = nullptr; Handler h;
-    double rate, ppq = 0; bool playing = false; int size; std::vector<float> out; Events played; int64_t pos = 0;
+    double rate, ppq = 0; bool playing = false; int size; std::vector<float> out; Events played; Changes told; int64_t pos = 0;
     Rack(IPluginFactory *f, double r = 48000, int32 fmt = Vst::kSample32) : rate(r), size(fmt) {
         PClassInfo i; f->getClassInfo(0, &i);
         CHECK(f->createInstance((FIDString)i.cid, (FIDString)Vst::IComponent_iid, (void **)&c) == kResultOk);
@@ -91,19 +91,20 @@ struct Rack {                                            // one instance and its
             Vst::ProcessContext t; memset(&t, 0, sizeof t); t.state = Vst::ProcessContext::kProjectTimeMusicValid | Vst::ProcessContext::kTempoValid | (playing ? Vst::ProcessContext::kPlaying : 0); t.tempo = 125; t.projectTimeMusic = ppq; t.sampleRate = rate;
             Changes ch = extra ? *extra : h.next; if (!extra) h.next.q.clear(); extra = nullptr;
             Events o;
-            Vst::ProcessData p; p.processMode = Vst::kRealtime; p.symbolicSampleSize = size; p.numSamples = n; p.numInputs = 0; p.numOutputs = 1; p.inputs = nullptr; p.outputs = &b; p.inputParameterChanges = &ch; p.outputParameterChanges = nullptr; p.inputEvents = in; p.outputEvents = &o; p.processContext = &t;
+            Vst::ProcessData p; p.processMode = Vst::kRealtime; p.symbolicSampleSize = size; p.numSamples = n; p.numInputs = 0; p.numOutputs = 1; p.inputs = nullptr; p.outputs = &b; p.inputParameterChanges = &ch; p.outputParameterChanges = &told; p.inputEvents = in; p.outputEvents = &o; p.processContext = &t;
             CHECK(a->process(p) == kResultOk); in = nullptr;
             for (int i = 0; i < n; i++) { float x = size == Vst::kSample64 ? (float)dl[i] : l[i], y = size == Vst::kSample64 ? (float)dr[i] : r[i]; if (x != y || !std::isfinite(x)) { CHECK(x == y); break; } out.push_back(x); }
             for (auto v : o.e) { v.sampleOffset += (int32)pos; played.e.push_back(v); }
             pos += n; if (playing) ppq += n*125/60./rate;
         }
     }
+    void cc(int n, double v) { Vst::IMidiMapping *m; CHECK(c->queryInterface(Vst::IMidiMapping_iid, (void **)&m) == kResultOk); Vst::ParamID id = 0; CHECK(m->getMidiControllerAssignment(0, 3, n, id) == kResultTrue); m->release(); Changes x; x.q.resize(1); x.q[0].id = id; x.q[0].p = {{100, v}}; run(.02, &x); }          // as a host sends a controller
     float peak(size_t from) const { float m = 0; for (size_t i = from; i < out.size(); i++) m = max(m, std::fabs(out[i])); return m; }
 };
 
 static void sound_checks(IPluginFactory *f) {
     {   // parameters: text both ways, plain values both ways
-        Rack r(f); CHECK(r.e->getParameterCount() == 13);
+        Rack r(f); CHECK(r.e->getParameterCount() == 13+120);
         for (int k = 0; k < 13; k++) {
             Vst::ParameterInfo p; CHECK(r.e->getParameterInfo(k, p) == kResultOk && (int)p.id == k && p.title[0]);
             CHECK(r.e->getParamNormalized(k) == p.defaultNormalizedValue);
@@ -113,8 +114,14 @@ static void sound_checks(IPluginFactory *f) {
                 CHECK(std::fabs(back-v) < 1e-3); CHECK(std::fabs(r.e->plainParamToNormalized(k, r.e->normalizedParamToPlain(k, v))-v) < 1e-9);
             }
         }
-        Vst::ParameterInfo p; CHECK(r.e->getParameterInfo(13, p) != kResultOk);
-        Vst::IMidiMapping *m; CHECK(r.c->queryInterface(Vst::IMidiMapping_iid, (void **)&m) == kResultOk); Vst::ParamID id; CHECK(m->getMidiControllerAssignment(0, 3, 74, id) == kResultTrue && id == 1); CHECK(m->getMidiControllerAssignment(0, 0, 1, id) != kResultTrue); m->release();
+        Vst::ParameterInfo p; CHECK(r.e->getParameterInfo(13+120, p) != kResultOk);
+        for (int k = 13; k < 13+120; k++) { CHECK(r.e->getParameterInfo(k, p) == kResultOk && p.id == 1000u+k-13 && !(p.flags & Vst::ParameterInfo::kCanAutomate)); Vst::String128 s; double back; CHECK(r.e->getParamStringByValue(p.id, 1, s) == kResultOk && r.e->getParamValueByString(p.id, s, back) == kResultOk && back == 1); }
+        Vst::IMidiMapping *m; CHECK(r.c->queryInterface(Vst::IMidiMapping_iid, (void **)&m) == kResultOk); Vst::ParamID id; CHECK(m->getMidiControllerAssignment(0, 3, 74, id) == kResultTrue && id == 1074); CHECK(m->getMidiControllerAssignment(0, 0, 123, id) != kResultTrue); CHECK(m->getMidiControllerAssignment(0, 0, 129, id) != kResultTrue); m->release();
+        // a linked controller moves its knob, and the host hears of it
+        r.cc(74, .75); CHECK(r.e->getParamNormalized(1) == .75); CHECK(r.told.q.size() == 1 && r.told.q[0].id == 1 && r.told.q[0].p.back().second == .75); r.cc(21, .5); CHECK(r.told.q.size() == 1);
+        // REAPER sets every controller to 0 when the song stops: that isn't a hand. A 0 while it plays, or later, is
+        r.playing = true; r.cc(74, .5); r.playing = false; r.cc(74, 0); CHECK(r.e->getParamNormalized(1) == .5); r.cc(74, 0); CHECK(r.e->getParamNormalized(1) == 0);
+        r.playing = true; r.cc(74, .5); r.cc(74, 0); CHECK(r.e->getParamNormalized(1) == 0); r.cc(74, .5); r.run(.02); r.playing = false; r.cc(74, .25); CHECK(r.e->getParamNormalized(1) == .25);
     }
     {   // pattern plays with the host and goes out as MIDI; both sample formats sound the same
         Rack r(f), d(f, 48000, Vst::kSample64); r.playing = d.playing = true; r.run(4); d.run(4);

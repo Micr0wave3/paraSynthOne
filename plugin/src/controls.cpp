@@ -13,9 +13,3 @@ void param_text(int id, double v, char *s, size_t n) {
 
 double param_plain(int id, double v) { return id == TUNE ? (v-.5)*24 : id == WAVEFORM ? v >= .5 : id == PATTERN_NO ? std::round(v*63) : v*100; }
 double param_normal(int id, double p) { return id == TUNE ? p/24+.5 : id == WAVEFORM ? p : id == PATTERN_NO ? p/63 : p/100; }
-
-int param_of_cc(int cc) {
-    static const struct { int cc, id; } MAP[] = {{74, CUTOFF}, {71, RESONANCE}, {75, DECAY}, {7, VOLUME}, {5, SLIDETIME}};
-    for (auto &m : MAP) if (m.cc == cc) return m.id;
-    return -1;
-}

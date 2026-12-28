@@ -3,7 +3,7 @@
 #include <cstddef>
 #include "synth.h"
 
-#define PLUGIN_VERSION "1.1.1"                           // also in plugin.rc
+#define PLUGIN_VERSION "1.2.0"                           // also in plugin.rc
 
 class Controls {
 public:
@@ -20,4 +20,3 @@ protected:
 void param_text(int id, double v, char *s, size_t n);
 double param_plain(int id, double v);                    // semitones, percent, 0 or 1, pattern number from 0
 double param_normal(int id, double plain);
-int param_of_cc(int cc);                                 // the parameter a MIDI controller moves, or -1

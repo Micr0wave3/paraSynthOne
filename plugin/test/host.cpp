@@ -65,6 +65,12 @@ int main(int argc, char **argv) {
         { was = state(); size_t e = r.played.e.size(), o = r.out.size(); Spot p = keyAt(33); send(WM_LBUTTONDOWN, p.x, p.y); live(.3); CHECK(save(folder+"/panel_key.png", w, z.getWidth(), z.getHeight())); send(WM_LBUTTONUP, p.x, p.y); live(.1);
           CHECK(r.peak(o) > .05 && state() == was && r.played.e.size() == e+2 && r.played.e[e].noteOn.pitch == 37);
           p = keyAt(6); send(WM_RBUTTONDOWN, p.x, p.y); live(.05); press(42); send(WM_RBUTTONDOWN, p.x, p.y); live(.1); CHECK(state() != was); }
+        // MIDI learn: right-click RESONANCE, move controller 21; again on the switch, then taken back; a left click gives up
+        { was = state(); send(WM_RBUTTONDOWN, KNOB_AT[2].x, KNOB_AT[2].y); live(.1); pump(100); CHECK(save(folder+"/panel_learn.png", w, z.getWidth(), z.getHeight())); int d = r.h.dirty; r.cc(21, 1); live(.1); CHECK(r.e->getParamNormalized(2) == 1); CHECK(state() != was && r.h.dirty > d); CHECK(save(folder+"/panel_learned.png", w, z.getWidth(), z.getHeight()));
+          r.cc(71, 0); CHECK(r.e->getParamNormalized(2) == 1);
+          send(WM_RBUTTONDOWN, SWITCH_AT.x, SWITCH_AT.y); r.cc(22, 0); CHECK(r.e->getParamNormalized(11) == 0); r.cc(22, 1); CHECK(r.e->getParamNormalized(11) == 1);
+          send(WM_RBUTTONDOWN, SWITCH_AT.x, SWITCH_AT.y); send(WM_RBUTTONDOWN, SWITCH_AT.x, SWITCH_AT.y); r.cc(22, 0); CHECK(r.e->getParamNormalized(11) == 1);
+          send(WM_RBUTTONDOWN, KNOB_AT[3].x, KNOB_AT[3].y); send(WM_LBUTTONDOWN, KNOB_AT[4].x, KNOB_AT[4].y); send(WM_LBUTTONUP, KNOB_AT[4].x, KNOB_AT[4].y); r.cc(23, 1); CHECK(r.e->getParamNormalized(3) == .5); }
         // playing
         r.playing = true; live(1.7); CHECK(save(folder+"/panel_play.png", w, z.getWidth(), z.getHeight())); CHECK(r.peak(0) > .1);
         // no audio at all: the panel still answers

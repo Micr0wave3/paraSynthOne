@@ -26,7 +26,7 @@ public:
     void draw(const Area &a);
     // hands
     void press(int x, int y, bool twice, bool shift);
-    void latch(int x, int y);                            // the right button: holds a key down, or lets it go
+    void latch(int x, int y);                            // the right button: holds a key down, or lets it go; links a knob to a MIDI controller
     void drag(int x, int y, bool shift);
     void drop();
     void roll(int x, int y, int delta, bool shift);      // 120 for one notch of the wheel, up is positive
@@ -44,6 +44,7 @@ protected:
 private:
     enum { KNOBS = 11, NOTHING = -1, SWITCH_HIT = 100, DIAL_HIT = 101, KEY_HIT = 200 };
     Controls &c;
+    int asking = NOTHING; int64_t asked = 0; bool glow = false;                                     // the parameter that waits for a controller, since when, and its light
     // what was drawn last
     double drawn[PARAMS]; uint64_t lit = 0, pressed = 0; uint8_t bits[512] = {}; int turned = 0; uint32_t screen[DOTS_W*DOTS_H];
     // hands
@@ -64,4 +65,8 @@ private:
     void set(int id, double v);
     void once(int id, double v) { c.begin(id); set(id, v); c.end(id); }
     void turn(int n);
+    void ask(int id);
+    Area area_of(int id) const { return id == WAVEFORM ? glowBox(SWITCH_AT) : knobBox(id); }
+    Area glowBox(Spot p) const { return box(p.x-6, p.y-6, 12, 12); }
+    void say(int id, const char *before, const char *after);                                        // the parameter's name on the display
 };

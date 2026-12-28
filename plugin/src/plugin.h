@@ -48,13 +48,13 @@ public:
     uint32 PLUGIN_API getProcessContextRequirements() override { return kNeedProjectTimeMusic | kNeedTempo | kNeedTransportState; }
     // IEditController
     tresult PLUGIN_API setComponentState(IBStream *) override { return kResultOk; }         // the same object already has it
-    int32 PLUGIN_API getParameterCount() override { return PARAMS; }
+    int32 PLUGIN_API getParameterCount() override { return PARAMS+CONTROLLERS; }
     tresult PLUGIN_API getParameterInfo(int32 index, Vst::ParameterInfo &info) override;
     tresult PLUGIN_API getParamStringByValue(Vst::ParamID id, Vst::ParamValue v, Vst::String128 s) override;
     tresult PLUGIN_API getParamValueByString(Vst::ParamID id, Vst::TChar *s, Vst::ParamValue &v) override;
     Vst::ParamValue PLUGIN_API normalizedParamToPlain(Vst::ParamID id, Vst::ParamValue v) override;
     Vst::ParamValue PLUGIN_API plainParamToNormalized(Vst::ParamID id, Vst::ParamValue v) override;
-    Vst::ParamValue PLUGIN_API getParamNormalized(Vst::ParamID id) override { return id < PARAMS ? shown[id].load() : 0; }
+    Vst::ParamValue PLUGIN_API getParamNormalized(Vst::ParamID id) override { return id < PARAMS ? shown[id].load() : is_cc(id) ? moved[id-CC_PARAM].load() : 0; }
     tresult PLUGIN_API setParamNormalized(Vst::ParamID id, Vst::ParamValue v) override;
     tresult PLUGIN_API setComponentHandler(Vst::IComponentHandler *h) override;
     IPlugView *PLUGIN_API createView(FIDString name) override;
@@ -63,6 +63,10 @@ public:
 
     Plugin();
 private:
+    // VST3 hosts give a plugin MIDI controllers only as parameters, so there is one for each. They aren't for automation
+    static const int CC_PARAM = 1000;
+    static bool is_cc(Vst::ParamID id) { return id >= CC_PARAM && id < CC_PARAM+CONTROLLERS; }
+    std::atomic<double> moved[CONTROLLERS] = {};
     ~Plugin() { if (handler) handler->release(); }
     std::atomic<uint32> refs{1};
     std::atomic<double> shown[PARAMS];                   // what the host and the panel see; synth.param is what sounds

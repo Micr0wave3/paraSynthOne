@@ -59,17 +59,6 @@ tresult Plugin::process(Vst::ProcessData &d) {
     enum { CHUNK = 64 };                                 // automation moves in steps this long, and the engine smooths them
     Vst::IParameterChanges *changes = d.inputParameterChanges;
     int queues = changes ? changes->getParameterCount() : 0;
-    auto turn = [&](int from, int to) {                  // the last value of every parameter that changes between two samples
-        for (int q = 0; q < queues; q++) {
-            Vst::IParamValueQueue *v = changes->getParameterData(q);
-            if (!v || v->getParameterId() >= PARAMS) continue;
-            for (int i = 0, n = v->getPointCount(); i < n; i++) {
-                int32 at; Vst::ParamValue x;
-                if (v->getPoint(i, at, x) == kResultOk && at >= from && at < to) synth.param[v->getParameterId()] = std::clamp(x, 0., 1.);
-            }
-        }
-    };
-    if (d.numSamples <= 0) { turn(INT32_MIN, INT32_MAX); return kResultOk; }
     Transport t;
     if (const Vst::ProcessContext *c = d.processContext) {
         t.playing = c->state & Vst::ProcessContext::kPlaying;
@@ -77,6 +66,28 @@ tresult Plugin::process(Vst::ProcessData &d) {
         t.ppq = c->projectTimeMusic;
         if (c->state & Vst::ProcessContext::kTempoValid && c->tempo > 1) t.tempo = c->tempo;
     }
+    const bool stopping = synth.stopping(t);
+    auto turn = [&](int from, int to) {                  // the last value of every parameter that changes between two samples
+        for (int q = 0; q < queues; q++) {
+            Vst::IParamValueQueue *v = changes->getParameterData(q);
+            if (!v) continue;
+            Vst::ParamID id = v->getParameterId();
+            if (id >= PARAMS && !is_cc(id)) continue;
+            for (int i = 0, n = v->getPointCount(); i < n; i++) {
+                int32 at; Vst::ParamValue x;
+                if (v->getPoint(i, at, x) == kResultOk && at >= from && at < to) {
+                    x = std::clamp(x, 0., 1.);
+                    if (id < PARAMS) { synth.param[id] = x; continue; }
+                    int k = synth.controller(id-CC_PARAM, x, stopping);
+                    if (k < 0) continue;
+                    shown[k] = x;                        // the panel and the host see the knob move
+                    Vst::ParamID to_id = k; int32 q_at = 0, p_at = 0;
+                    if (d.outputParameterChanges) if (auto *o = d.outputParameterChanges->addParameterData(to_id, q_at)) o->addPoint(std::max<int32>(at, 0), x, p_at);
+                }
+            }
+        }
+    };
+    if (d.numSamples <= 0) { turn(INT32_MIN, INT32_MAX); return kResultOk; }
     NoteEvent notes[256];
     int count = 0, events = d.inputEvents ? d.inputEvents->getEventCount() : 0;
     for (int i = 0; i < events && count < 256; i++) {
@@ -136,8 +147,13 @@ tresult Plugin::setState(IBStream *s) {
 
 // ---- parameters
 tresult Plugin::getParameterInfo(int32 i, Vst::ParameterInfo &p) {
-    if (i < 0 || i >= PARAMS) return kInvalidArgument;
+    if (i < 0 || i >= PARAMS+CONTROLLERS) return kInvalidArgument;
     memset(&p, 0, sizeof p);
+    if (i >= PARAMS) {
+        char t[16]; snprintf(t, sizeof t, "MIDI CC %d", i-PARAMS);
+        p.id = CC_PARAM+i-PARAMS; wide(p.title, t, 128); wide(p.shortTitle, t, 128);
+        return kResultOk;
+    }
     p.id = i;
     wide(p.title, PARAM_NAMES[i], 128); wide(p.shortTitle, PARAM_NAMES[i], 128);
     wide(p.units, i == TUNE ? "st" : i == WAVEFORM || i == PATTERN_NO ? "" : "%", 128);
@@ -148,13 +164,15 @@ tresult Plugin::getParameterInfo(int32 i, Vst::ParameterInfo &p) {
 }
 
 tresult Plugin::getParamStringByValue(Vst::ParamID id, Vst::ParamValue v, Vst::String128 s) {
-    if (id >= PARAMS) return kInvalidArgument;
-    char t[32]; param_text(id, v, t, sizeof t); wide(s, t, 128);
+    if (id >= PARAMS && !is_cc(id)) return kInvalidArgument;
+    char t[32];
+    if (is_cc(id)) snprintf(t, sizeof t, "%d", (int)std::lround(v*127)); else param_text(id, v, t, sizeof t);
+    wide(s, t, 128);
     return kResultOk;
 }
 
 tresult Plugin::getParamValueByString(Vst::ParamID id, Vst::TChar *w, Vst::ParamValue &v) {
-    if (id >= PARAMS || !w) return kInvalidArgument;
+    if ((id >= PARAMS && !is_cc(id)) || !w) return kInvalidArgument;
     char s[32]; int n = 0; while (w[n] && n < 31) { s[n] = w[n] < 128 ? (char)w[n] : '?'; n++; } s[n] = 0;
     char c = s[0] & ~32;
     if (id == WAVEFORM) { if (c != 'S') return kResultFalse; v = (s[1] & ~32) == 'Q'; return kResultOk; }
@@ -165,12 +183,17 @@ tresult Plugin::getParamValueByString(Vst::ParamID id, Vst::TChar *w, Vst::Param
     return kResultOk;
 }
 
-Vst::ParamValue Plugin::normalizedParamToPlain(Vst::ParamID id, Vst::ParamValue v) { return param_plain(id, v); }
-Vst::ParamValue Plugin::plainParamToNormalized(Vst::ParamID id, Vst::ParamValue v) { return param_normal(id, v); }
+Vst::ParamValue Plugin::normalizedParamToPlain(Vst::ParamID id, Vst::ParamValue v) { return is_cc(id) ? v*127 : param_plain(id, v); }
+Vst::ParamValue Plugin::plainParamToNormalized(Vst::ParamID id, Vst::ParamValue v) { return is_cc(id) ? v/127 : param_normal(id, v); }
 
 tresult Plugin::setParamNormalized(Vst::ParamID id, Vst::ParamValue v) {
+    v = std::clamp(v, 0., 1.);
+    if (is_cc(id)) {
+        moved[id-CC_PARAM] = v;                          // only to be asked for again: process() is where controllers arrive
+        return kResultOk;
+    }
     if (id >= PARAMS) return kInvalidArgument;
-    shown[id] = std::clamp(v, 0., 1.);
+    shown[id] = v;
     if (synth.sleeping()) synth.param[id] = shown[id].load();                       // otherwise the audio thread is told by the host
     return kResultOk;
 }
@@ -197,9 +220,8 @@ void Plugin::dirty() {
 IPlugView *Plugin::createView(FIDString name) { return name && !strcmp(name, Vst::ViewType::kEditor) ? makeEditor(this) : nullptr; }
 
 tresult Plugin::getMidiControllerAssignment(int32 bus, int16, Vst::CtrlNumber cc, Vst::ParamID &id) {
-    int p = bus ? -1 : param_of_cc(cc);
-    if (p < 0) return kResultFalse;
-    id = p;
+    if (bus || cc < 0 || cc >= CONTROLLERS) return kResultFalse;
+    id = CC_PARAM+cc;
     return kResultTrue;
 }
 

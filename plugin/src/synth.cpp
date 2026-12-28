@@ -1,6 +1,8 @@
 #include "synth.h"
 #include <chrono>
+#include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -51,11 +53,12 @@ struct Firmware {
 
 const char *const PARAM_NAMES[PARAMS] = {"Tune", "Cutoff", "Resonance", "Env Mod", "Decay", "Accent", "Slide Time", "Filter FM", "Acc Decay", "Drive", "Volume", "Waveform", "Pattern"};
 const double PARAM_DEFAULTS[PARAMS] = {.5, .35, .7, .5, .35, .6, 0, 0, 0, .15, .5, 0, 0};
+const int CC_DEFAULTS[PARAMS] = {-1, 74, 71, -1, 75, -1, 5, -1, -1, -1, 7, -1, -1};
 
 static int64_t now_ms() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 Synth::Synth() : fw(new Firmware()) {                     // the brackets matter: they zero everything, as C does for the chip
-    for (int i = 0; i < PARAMS; i++) param[i] = PARAM_DEFAULTS[i];
+    for (int i = 0; i < PARAMS; i++) { param[i] = PARAM_DEFAULTS[i]; linked[i] = CC_DEFAULTS[i]; }
     fw->tune_default(&fw->tune);
     fw->settings_default();
     fw->set.send_clock = fw->set.cv_in = 0;
@@ -77,6 +80,20 @@ void Synth::setRate(double r) {
 }
 
 void Synth::key(int k, bool down) { if (down) keys |= 1ull << k; else keys &= ~(1ull << k); }
+
+int Synth::controller(int cc, double v, bool stopping) {
+    if (cc < 0 || cc >= CONTROLLERS) return -1;
+    if (stopping && v == 0) return -1;                   // some hosts set every controller to 0 when the song stops: no hand did that
+    if (learner >= 0) if (int id = learner.exchange(-1); id >= 0) {
+        for (auto &l : linked) if (l == cc) l = -1;
+        linked[id] = cc; changes++;
+        char t[24]; snprintf(t, sizeof t, "%s = CC %d", PARAM_NAMES[id], cc); show(t);
+    }
+    for (int i = 0; i < PARAMS; i++) if (linked[i] == cc) { param[i] = v; return i; }
+    return -1;
+}
+void Synth::learn(int id) { learner = id >= 0 && id < PARAMS ? id : -1; }
+void Synth::forget(int id) { linked[id] = -1; changes++; }
 
 void Synth::tick() {                                     // TICK_HZ times a second, as the chip's timer does
     int qc = (int)std::lround((param[TUNE]-.5)*9600);
@@ -131,6 +148,7 @@ void Synth::process(float *out, int n, const Transport &t, const NoteEvent *note
     double per = t.tempo/60/rate;                        // quarter notes per sample
     now_at = 0;
     bool run = t.valid && t.playing;
+    rolled = t.playing;
     if (run) {
         fw->host_present();
         bool jumped = std::fabs(t.ppq-expected) > per*n+1e-3;
@@ -178,7 +196,7 @@ void Synth::display(uint8_t *bits) { for (int i = 0; i < 64; i++) { uint64_t w =
 
 void Synth::show(const char *s) {
     char t[24] = {};
-    snprintf(t, 22, "%s", s);
+    for (int i = 0; i < 21 && s[i]; i++) t[i] = (char)toupper(s[i]);
     for (int i = 0; i < 3; i++) { uint64_t w; memcpy(&w, t+8*i, 8); note[i] = w; }
     noted = true;
 }
@@ -188,7 +206,9 @@ struct Saved {
     char magic[4]; float param[PARAMS];
     uint16_t tempo; uint8_t clock, channel, cur, follow, spare[2];
     uint8_t pat[64][36];
+    uint8_t cc[PARAMS];                                  // since 1.2: the linked controllers, 255 for none
 };
+enum { BEFORE_CC = offsetof(Saved, cc) };
 static_assert(sizeof(Firmware::Pattern) == 36);
 
 std::vector<uint8_t> Synth::save() {
@@ -200,14 +220,16 @@ std::vector<uint8_t> Synth::save() {
     s.tempo = fw->set.tempo; s.clock = fw->set.clock; s.channel = fw->set.channel; s.follow = follow || fw->seq.playing;
     s.cur = fw->seq.queued >= 0 ? fw->seq.queued : fw->seq.cur;
     memcpy(s.pat, fw->seq.pat, sizeof s.pat);
+    for (int i = 0; i < PARAMS; i++) s.cc[i] = (uint8_t)linked[i].load();
     memcpy(v.data(), &s, sizeof s);
     return v;
 }
 
 bool Synth::load(const uint8_t *d, size_t n) {
     Saved s;
-    if (n < sizeof s) return false;
-    memcpy(&s, d, sizeof s);
+    if (n < BEFORE_CC) return false;
+    for (int i = 0; i < PARAMS; i++) s.cc[i] = (uint8_t)CC_DEFAULTS[i];
+    memcpy(&s, d, n < sizeof s ? (size_t)BEFORE_CC : sizeof s);
     if (memcmp(s.magic, "PSO1", 4)) return false;
     for (float p : s.param) if (!(p >= 0 && p <= 1)) return false;
     for (auto &p : s.pat) {                              // a damaged project must not reach outside a pattern
@@ -228,5 +250,8 @@ bool Synth::load(const uint8_t *d, size_t n) {
     follow = s.follow; was_playing = false;
     applied = (int)std::lround(param[PATTERN_NO]*63);
     chosen = fw->seq.cur;
+    learner = -1;
+    bool taken[CONTROLLERS] = {};
+    for (int i = 0; i < PARAMS; i++) { int cc = s.cc[i]; bool ok = cc < CONTROLLERS && !taken[cc]; linked[i] = ok ? cc : -1; if (ok) taken[cc] = true; }
     return true;
 }

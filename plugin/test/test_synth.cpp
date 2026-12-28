@@ -130,9 +130,20 @@ int main(int argc, char **argv) {
         auto va = a.s.save(), vb = b.s.save(); CHECK(va != vb);
         Host c; CHECK(c.s.load(va.data(), va.size())); CHECK(c.s.save() == va); CHECK(std::fabs(c.s.param[CUTOFF]-.9) < 1e-6);
         c.run(.05); CHECK(c.s.lights() >> 4 & 1);
-        CHECK(!c.s.load(va.data(), va.size()-1)); va[0] = 'x'; CHECK(!c.s.load(va.data(), va.size()));
+        CHECK(!c.s.load(va.data(), va.size()/2)); va[0] = 'x'; CHECK(!c.s.load(va.data(), va.size()));
         a.s.param[PATTERN_NO] = 17/63.; a.run(.05); CHECK(a.s.pattern() == 17); CHECK(!(a.s.lights() & 0xffff));
         a.s.key(K_PATTERN, true); a.run(.02); a.press(2); a.s.key(K_PATTERN, false); a.run(.02); CHECK(a.s.pattern() == 18, "%d", a.s.pattern());
+    }
+    {   // controllers: five are linked from the start, others learn, and a controller moves one knob only
+        Host h; Synth &s = h.s; CHECK(s.controller(74, 1, false) == CUTOFF && s.param[CUTOFF] == 1); CHECK(s.controller(21, .5, false) == -1);
+        uint32_t e = s.edits(); s.learn(RESONANCE); CHECK(s.learning() == RESONANCE); CHECK(s.controller(123, 0, false) == -1); CHECK(s.learning() == RESONANCE && s.edits() == e);           // 120 and up are no knobs
+        CHECK(s.controller(21, .25, false) == RESONANCE && s.param[RESONANCE] == .25 && s.learning() == -1 && s.cc_of(RESONANCE) == 21 && s.edits() != e); CHECK(s.controller(71, 1, false) == -1);
+        s.learn(DRIVE); CHECK(s.controller(74, .5, false) == DRIVE); CHECK(s.cc_of(CUTOFF) == -1 && s.param[CUTOFF] == 1);
+        s.learn(TUNE); s.learn(-1); CHECK(s.controller(30, 0, false) == -1);
+        s.forget(DRIVE); CHECK(s.cc_of(DRIVE) == -1 && s.controller(74, 0, false) == -1 && s.param[DRIVE] == .5);
+        h.run(.1); auto v = s.save(); Host g; CHECK(g.s.load(v.data(), v.size())); CHECK(g.s.save() == v); CHECK(g.s.cc_of(RESONANCE) == 21 && g.s.cc_of(CUTOFF) == -1 && g.s.cc_of(VOLUME) == 7);
+        CHECK(g.s.load(v.data(), 2368)); CHECK(g.s.cc_of(CUTOFF) == 74 && g.s.cc_of(RESONANCE) == 71 && g.s.cc_of(TUNE) == -1);                       // a project from before links could be changed
+        v[2368+CUTOFF] = 200; v[2368+DRIVE] = 21; CHECK(g.s.load(v.data(), v.size())); CHECK(g.s.cc_of(CUTOFF) == -1 && g.s.cc_of(RESONANCE) == 21 && g.s.cc_of(DRIVE) == -1);        // damaged
     }
     {   // the panel works while the host sends no audio
         Synth s; s.key(3, true); s.idle(.02); s.key(3, false); s.idle(.02); uint8_t fb[512]; s.display(fb); int n = 0; for (uint8_t x : fb) n += x != 0; CHECK(n > 40); CHECK(!(s.lights() >> 3 & 1)); }
@@ -143,6 +154,7 @@ int main(int argc, char **argv) {
             Host h(rates[round%6], 1+rand()%900); h.playing = rand()%4;
             for (int i = 0; i < 60; i++) {
                 h.s.param[rand()%PARAMS] = rand()%3 ? rand()/(double)RAND_MAX : rand()%2;
+                if (rand()%4 == 0) h.s.learn(rand()%(PARAMS+1)-1); if (rand()%3 == 0) h.s.controller(rand()%128, rand()%128/127., false);
                 h.s.key(rand()%KEYS, rand()%2); if (rand()%3 == 0) h.s.turn(rand()%9-4);
                 if (rand()%6 == 0) h.ppq = rand()%4000/16.; if (rand()%8 == 0) h.playing = !h.playing; if (rand()%5 == 0) h.tempo = 20+rand()%400;
                 if (rand()%4 == 0) h.send.push_back({(int)h.pos+rand()%500, rand()%3 != 0, (uint8_t)(rand()%16), (uint8_t)(rand()%128), (uint8_t)(rand()%128)});

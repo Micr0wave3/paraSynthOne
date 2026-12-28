@@ -22,7 +22,8 @@ struct Unit final : Controls, std::enable_shared_from_this<Unit> {
     struct Listener { AudioUnitPropertyID id; AudioUnitPropertyListenerProc proc; void *user; };
     struct Notify { AURenderCallback proc; void *user; };
     std::vector<Listener> listeners; std::vector<Notify> notifies;
-    struct Move { UInt32 at; int id; double v; };
+    struct Move { UInt32 at; int id; double v; };           // from CONTROLLER on, id is a MIDI controller
+    enum { CONTROLLER = 1000 };
     std::mutex queue; std::vector<NoteEvent> notes; std::vector<Move> moves; bool held[16][128] = {};                    // for the next render
     std::vector<NoteEvent> now; std::vector<Move> turn;                                                 // in this one
 
@@ -82,7 +83,7 @@ struct Unit final : Controls, std::enable_shared_from_this<Unit> {
         std::lock_guard<std::mutex> g(queue);
         if (kind == 0x90 || kind == 0x80) note(at, kind == 0x90 && b, ch, a, kind == 0x90 ? b : 0);
         else if (kind == 0xb0 && (a == 120 || a == 123)) { for (int n = 0; n < 128; n++) if (held[ch][n]) note(at, false, ch, n, 0); }
-        else if (kind == 0xb0) if (int p = param_of_cc(a); p >= 0 && moves.size() < 512) moves.push_back({at, p, b/127.});
+        else if (kind == 0xb0) if (moves.size() < 512) moves.push_back({at, CONTROLLER+a, b/127.});
         return noErr;
     }
     void render(const AudioTimeStamp *time, UInt32 n, float *out) {
@@ -93,12 +94,16 @@ struct Unit final : Controls, std::enable_shared_from_this<Unit> {
         Boolean playing = false; double beat = 0, tempo = 0;
         if (host.transportStateProc && host.transportStateProc(host.hostUserData, &playing, nullptr, nullptr, nullptr, nullptr, nullptr) == noErr) t.playing = playing;
         if (host.beatAndTempoProc && host.beatAndTempoProc(host.hostUserData, &beat, &tempo) == noErr) { t.valid = true; t.ppq = beat; if (tempo > 1) t.tempo = tempo; }
+        const bool stopping = synth.stopping(t);
         enum { CHUNK = 64 };                             // as in the VST3 plugin: automation moves in steps this long
         alignas(MIDIPacketList) Byte room[16384]; auto *list = (MIDIPacketList *)room; MIDIPacket *p = MIDIPacketListInit(list);
         size_t first = 0;
         for (UInt32 at = 0; at < n; at += CHUNK) {
             UInt32 len = std::min<UInt32>(CHUNK, n-at), last = (UInt32)first;
-            for (auto &m : turn) if ((m.at >= at || !at) && (m.at < at+len || at+len == n)) set(m.id, m.v);
+            for (auto &m : turn) if ((m.at >= at || !at) && (m.at < at+len || at+len == n)) {
+                if (m.id < CONTROLLER) set(m.id, m.v);
+                else if (int k = synth.controller(m.id-CONTROLLER, m.v, stopping); k >= 0) { shown[k] = m.v; tell(k, kAudioUnitEvent_ParameterValueChange); }                   // as Apple's own units do
+            }
             while (last < now.size() && now[last].at < (int)(at+len)) now[last++].at -= (int)at;
             synth.process(out+at, (int)len, t, now.data()+first, (int)(last-first));
             first = last;

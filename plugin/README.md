@@ -12,14 +12,14 @@ built with. The sequencer, keys, lights and display are the synth's real firmwar
 - `%LOCALAPPDATA%\Programs\Common\VST3`, for you only. Make the folder if it isn't there.
 - `C:\Program Files\Common Files\VST3`, for everyone. Windows asks for administrator rights.
 
-**Mac:** the Audio Unit and the VST3 are in [mac/paraSynth-One-1.1.1-mac.zip](mac/paraSynth-One-1.1.1-mac.zip), for macOS 11 or later on Apple silicon and Intel. macOS blocks them until you allow
+**Mac:** the Audio Unit and the VST3 are in [mac/paraSynth-One-1.2.0-mac.zip](mac/paraSynth-One-1.2.0-mac.zip), for macOS 11 or later on Apple silicon and Intel. macOS blocks them until you allow
 them: the [manual](../docs/plugin.md#mac) has the steps.
 
 The files aren't signed. They need no installer and nothing else on the computer.
 
 ## Play
 
-Press play in the DAW and pattern A1 runs with the song. Notes on the track take over from the pattern; PLAY on the panel gives the song back to it. Right-click holds a button down.
+Press play in the DAW and pattern A1 runs with the song. Notes on the track take over from the pattern; PLAY on the panel gives the song back to it. Right-click holds a button down. On a knob, it links the next controller you move on your MIDI keyboard.
 
 **The [manual](../docs/plugin.md)** explains the panel, patterns, recording, automation and settings, with a first pattern to follow step by step.
 

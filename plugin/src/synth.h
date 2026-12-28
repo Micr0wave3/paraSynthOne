@@ -10,6 +10,7 @@
 enum Param { TUNE, CUTOFF, RESONANCE, ENVMOD, DECAY, ACCENT, SLIDETIME, FILTERFM, ACCDECAY, DRIVE, VOLUME, WAVEFORM, PATTERN_NO, PARAMS };
 extern const char *const PARAM_NAMES[PARAMS];
 extern const double PARAM_DEFAULTS[PARAMS];
+const int CONTROLLERS = 120;                               // MIDI controllers that can move a knob; the rest are commands
 enum { KEY_ENCODER = 28, KEY_C = 32, KEYS = 45 };        // the firmware's numbers: steps 0 to 15, PLAY to REST 16 to 27, the keyboard from C to C 32 to 44
 
 struct Transport { bool valid = false, playing = false; double ppq = 0, tempo = 120; };          // at the first sample of a block
@@ -27,6 +28,13 @@ public:
     std::vector<NoteEvent> played;                       // what the sequencer played in this block
 
     std::atomic<double> param[PARAMS];                   // 0 to 1
+    // MIDI controllers. Each moves one parameter at most
+    int controller(int cc, double v, bool stopping);     // audio thread: one has moved, 0 to 1. The parameter that follows, or -1
+    bool stopping(const Transport &t) const { return rolled && !t.playing; }                       // the host's first block after playing. Ask before process()
+    void learn(int id);                                  // links the next controller that moves to this parameter; -1: never mind
+    int learning() const { return learner; }
+    void forget(int id);
+    int cc_of(int id) const { return linked[id]; }       // -1: none
     // panel
     void key(int k, bool down);
     void turn(int steps) { turns += steps; }
@@ -53,6 +61,7 @@ private:
     double rate = 48000, phase = 0;
     uint32_t ticks = 0;
     bool was_playing = false, follow = true;             // follow: the sequencer runs when the host does; PLAY sets it while the host runs, or by being lit when it starts
+    bool rolled = false;                                 // the host played in the last block
     double expected = 0;                                 // song position the next block should start at
     int64_t next = 0;                                    // next clock, 24 to the quarter note
     int applied = 0;                                     // pattern control's value already acted on
@@ -63,5 +72,6 @@ private:
     std::atomic<int> nudges[16] = {};
     std::atomic<uint64_t> frame[64] = {}, note[3] = {};  // the display's picture; a message on its way to it
     std::atomic<bool> noted{false};
+    std::atomic<int> linked[PARAMS], learner{-1};
     int now_at = 0;
 };
