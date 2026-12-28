@@ -4,7 +4,16 @@
 #include <cstdio>
 #include <cstring>
 #include <functional>
+#if defined(__x86_64__)
 #include <xmmintrin.h>
+struct NoDenormals { unsigned was = _mm_getcsr(); NoDenormals() { _mm_setcsr(was | 0x8040); } ~NoDenormals() { _mm_setcsr(was); } };
+#else
+struct NoDenormals {
+    uint64_t was;
+    NoDenormals() { asm volatile("mrs %0, fpcr" : "=r"(was)); asm volatile("msr fpcr, %0" :: "r"(was | 1 << 24)); }
+    ~NoDenormals() { asm volatile("msr fpcr, %0" :: "r"(was)); }
+};
+#endif
 
 struct Firmware {
     std::function<void(uint8_t, uint8_t, uint8_t)> out;
@@ -105,8 +114,7 @@ void Synth::sync(bool restart) {
 }
 
 void Synth::process(float *out, int n, const Transport &t, const NoteEvent *notes, int count) {
-    unsigned csr = _mm_getcsr();
-    _mm_setcsr(csr | 0x8040);                            // no denormals
+    NoDenormals fast;
     std::lock_guard<std::mutex> g(busy);
     last_audio = now_ms();
     played.clear();
@@ -156,7 +164,6 @@ void Synth::process(float *out, int n, const Transport &t, const NoteEvent *note
         if (run) ppq += per;
     }
     expected = ppq;
-    _mm_setcsr(csr);
 }
 
 bool Synth::sleeping() const { return now_ms()-last_audio > 250; }

@@ -1,0 +1,29 @@
+# Builds the Mac plugins and tests them on a hosted Mac, on Apple silicon and as an Intel program.
+name: Mac plugins
+on:
+  push:
+    branches: [mac]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Everything
+        run: |
+          mkdir -p /tmp/r; set +e
+          (sw_vers; uname -m; clang++ --version; python3 plugin/build.py test) > /tmp/r/build.txt 2>&1; echo "exit $?" >> /tmp/r/build.txt
+          lipo -info "plugin/build/mac/paraSynth One.component/Contents/MacOS/paraSynth One" >> /tmp/r/build.txt 2>&1
+          killall -9 AudioComponentRegistrar 2>/dev/null
+          auval -strict -v aumu pSo1 Mcrw > /tmp/r/auval_arm.txt 2>&1; echo "exit $?" >> /tmp/r/auval_arm.txt
+          (/usr/sbin/softwareupdate --install-rosetta --agree-to-license; cd plugin; arch -x86_64 build/test_synth; echo "exit $?"; arch -x86_64 build/host_mac "build/mac/paraSynth One.vst3" build/pictures; echo "exit $?"; arch -x86_64 auval -strict -v aumu pSo1 Mcrw; echo "exit $?") > /tmp/r/intel.txt 2>&1
+          cp plugin/build/pictures/*.png /tmp/r/; cp plugin/mac/*.zip /tmp/r/
+          cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/r/ 2>/dev/null; ls -la /tmp/r
+      - name: Hand over the results
+        if: always()
+        run: |
+          cd /tmp/r; git init -q -b mac-results; git add -A
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Results for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-results

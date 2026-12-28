@@ -7,20 +7,18 @@
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
-#include "synth.h"
+#include "controls.h"
 
 using namespace Steinberg;
 
-class Plugin final : public Vst::IComponent, public Vst::IAudioProcessor, public Vst::IEditController, public Vst::IMidiMapping, public Vst::IProcessContextRequirements {
+class Plugin final : public Controls, public Vst::IComponent, public Vst::IAudioProcessor, public Vst::IEditController, public Vst::IMidiMapping, public Vst::IProcessContextRequirements {
 public:
-    Synth synth;
-    Vst::ParamValue value(int id) const { return shown[id]; }
-    // edits made on the panel
-    void begin(int id) { if (handler) handler->beginEdit(id); }
-    void edit(int id, double v);
-    void end(int id) { if (handler) handler->endEdit(id); }
-    void dirty();                                        // the project has something new to save
-    static void text(int id, double v, char *s, size_t n);
+    // Controls: what the panel sees and does
+    double value(int id) const override { return shown[id]; }
+    void begin(int id) override { if (handler) handler->beginEdit(id); }
+    void edit(int id, double v) override;
+    void end(int id) override { if (handler) handler->endEdit(id); }
+    void dirty() override;
 
     tresult PLUGIN_API queryInterface(const TUID iid, void **obj) override;
     uint32 PLUGIN_API addRef() override { return ++refs; }

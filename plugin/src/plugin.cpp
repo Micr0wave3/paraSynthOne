@@ -135,15 +135,6 @@ tresult Plugin::setState(IBStream *s) {
 }
 
 // ---- parameters
-void Plugin::text(int id, double v, char *s, size_t n) {
-    switch (id) {
-    case TUNE: snprintf(s, n, "%+.2f", (v-.5)*24+0.); break;
-    case WAVEFORM: snprintf(s, n, "%s", v >= .5 ? "Square" : "Saw"); break;
-    case PATTERN_NO: { int p = (int)std::lround(v*63); snprintf(s, n, "%c%d", 'A'+p/16, p%16+1); break; }
-    default: snprintf(s, n, "%.1f", v*100);
-    }
-}
-
 tresult Plugin::getParameterInfo(int32 i, Vst::ParameterInfo &p) {
     if (i < 0 || i >= PARAMS) return kInvalidArgument;
     memset(&p, 0, sizeof p);
@@ -158,7 +149,7 @@ tresult Plugin::getParameterInfo(int32 i, Vst::ParameterInfo &p) {
 
 tresult Plugin::getParamStringByValue(Vst::ParamID id, Vst::ParamValue v, Vst::String128 s) {
     if (id >= PARAMS) return kInvalidArgument;
-    char t[32]; text(id, v, t, sizeof t); wide(s, t, 128);
+    char t[32]; param_text(id, v, t, sizeof t); wide(s, t, 128);
     return kResultOk;
 }
 
@@ -174,8 +165,8 @@ tresult Plugin::getParamValueByString(Vst::ParamID id, Vst::TChar *w, Vst::Param
     return kResultOk;
 }
 
-Vst::ParamValue Plugin::normalizedParamToPlain(Vst::ParamID id, Vst::ParamValue v) { return id == TUNE ? (v-.5)*24 : id == WAVEFORM ? v >= .5 : id == PATTERN_NO ? std::round(v*63) : v*100; }
-Vst::ParamValue Plugin::plainParamToNormalized(Vst::ParamID id, Vst::ParamValue v) { return id == TUNE ? v/24+.5 : id == WAVEFORM ? v : id == PATTERN_NO ? v/63 : v/100; }
+Vst::ParamValue Plugin::normalizedParamToPlain(Vst::ParamID id, Vst::ParamValue v) { return param_plain(id, v); }
+Vst::ParamValue Plugin::plainParamToNormalized(Vst::ParamID id, Vst::ParamValue v) { return param_normal(id, v); }
 
 tresult Plugin::setParamNormalized(Vst::ParamID id, Vst::ParamValue v) {
     if (id >= PARAMS) return kInvalidArgument;
@@ -206,15 +197,15 @@ void Plugin::dirty() {
 IPlugView *Plugin::createView(FIDString name) { return name && !strcmp(name, Vst::ViewType::kEditor) ? makeEditor(this) : nullptr; }
 
 tresult Plugin::getMidiControllerAssignment(int32 bus, int16, Vst::CtrlNumber cc, Vst::ParamID &id) {
-    static const struct { int cc, id; } MAP[] = {{74, CUTOFF}, {71, RESONANCE}, {75, DECAY}, {7, VOLUME}, {5, SLIDETIME}};
-    if (bus) return kResultFalse;
-    for (auto &m : MAP) if (m.cc == cc) { id = m.id; return kResultTrue; }
-    return kResultFalse;
+    int p = bus ? -1 : param_of_cc(cc);
+    if (p < 0) return kResultFalse;
+    id = p;
+    return kResultTrue;
 }
 
 // ---- factory
 static const TUID CLASS_ID = INLINE_UID(0x9C1E5A37, 0x4D2B4F60, 0xA7E38B15, 0xD06F42C9);
-static const char *const VENDOR = "Micr0wave3", *const URL = "https://github.com/Micr0wave3/paraSynthOne", *const NAME = "paraSynth One", *const KIND = "Instrument|Synth", *const PLUGIN_VERSION = "1.1.1";
+static const char *const VENDOR = "Micr0wave3", *const URL = "https://github.com/Micr0wave3/paraSynthOne", *const NAME = "paraSynth One", *const KIND = "Instrument|Synth";
 
 class Factory final : public IPluginFactory3 {
 public:
@@ -253,8 +244,13 @@ public:
     }
 };
 
-extern "C" {
-__declspec(dllexport) IPluginFactory *PLUGIN_API GetPluginFactory() { static Factory f; return &f; }
-__declspec(dllexport) bool InitDll() { return true; }
-__declspec(dllexport) bool ExitDll() { return true; }
-}
+#ifdef _WIN32
+#define EXPORT extern "C" __declspec(dllexport)
+EXPORT bool InitDll() { return true; }
+EXPORT bool ExitDll() { return true; }
+#else
+#define EXPORT extern "C" __attribute__((visibility("default")))
+EXPORT bool bundleEntry(void *) { return true; }
+EXPORT bool bundleExit() { return true; }
+#endif
+EXPORT IPluginFactory *PLUGIN_API GetPluginFactory() { static Factory f; return &f; }
