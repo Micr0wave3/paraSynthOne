@@ -1,8 +1,10 @@
 """Everything to order and to open elsewhere, from the routed boards:
   hardware/fab/<board>_gerbers.zip     gerbers and drills; the paste layer in it is the stencil
+  hardware/fab/stencil_both_boards.zip one stencil for both boards (make_stencil.py)
   hardware/step/parasynth_<board>.step the board with all its parts
 Run with KiCad's Python after check_pcb.py. join_boards.py then puts both boards together."""
 import importlib, os, re, shutil, subprocess, tempfile, zipfile
+import make_stencil
 from concurrent.futures import ThreadPoolExecutor
 from paths import HW, KICAD_CLI
 
@@ -52,3 +54,4 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(4) as ex:
         for r in [ex.submit(f, b) for f in (gerbers, step) for b in LAYERS]:
             print(r.result())
+    make_stencil.main()

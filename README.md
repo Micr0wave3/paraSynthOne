@@ -57,6 +57,7 @@ simulations in `hardware/sim` read too. Firmware is plain C in `firmware/`. To c
 | Simulations | `hardware/sim/run_all.py` | KiCad 10's Python |
 | Boards | `hardware/gen/check_pcb.py main`, then `control` | KiCad 10's Python |
 | Boards against each other | `hardware/gen/check_fit.py` | KiCad 10's Python |
+| Shared stencil against boards | `hardware/gen/check_stencil.py` | KiCad 10's Python |
 | Case against boards | `hardware/gen/gen_case.py` | Python with CadQuery |
 | Firmware | `firmware/build.py` | Python, gcc and arm-none-eabi-gcc |
 | Plugin | `plugin/build.py test` | Python and MinGW-w64 GCC |

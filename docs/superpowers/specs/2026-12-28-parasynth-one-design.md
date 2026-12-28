@@ -167,7 +167,7 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 | Five control boards, 235 x 120 mm, two layers | 19 |
 | **Total before shipping and tax** | **111** |
 | Board shipping without stencils, estimated from a quote of similar weight (UPS Express, to the USA) | 31 |
-| Two paste stencils, 380 x 280 mm, no frame | 14 |
+| Two paste stencils, no frame | 14 |
 | Parts shipping (LCSC, slowest courier, to a European address) | 14 |
 | Import tax and courier clearance fees | not priced |
 
@@ -282,7 +282,7 @@ The first control board had only step buttons. The user asked for the original's
   control board rev 1.1 belong together. The lights add up to about 12 mA, about 390 mA in all.
 - **Behaviour (my call):** keys play live and record; with a step held they set its note. OCT moves the keyboard, SHIFT + OCT transposes the pattern. Lights follow the notes.
 - **Case:** 278 pairs checked, none touch. The black keys are a strip of their own, so they can be printed in black.
-- **Cost:** main parts about USD 71 instead of 69. Five control boards at 235 x 142 mm cost USD 22 instead of 19 (JLCPCB, 28 December 2026, green, lead-free finish), so the first order is about USD 116 before shipping and tax instead of 111. Boards and both stencils together weigh about 2.6 kg; shipping them to a European address is about USD 45 (UPS). Both patterns would fit on one stencil: USD 7, and about USD 32 to ship (DHL, 1.7 kg).
+- **Cost:** main parts about USD 71 instead of 69. Five control boards at 235 x 142 mm cost USD 22 instead of 19 (JLCPCB, 28 December 2026, green, lead-free finish), so the first order is about USD 116 before shipping and tax instead of 111. Shipping to a European address (DHL): boards with two trimmed stencils, about 1.9 kg, USD 32. One stencil for both boards (`stencil_both_boards.zip`) costs USD 7 instead of 14, but at 380 x 280 mm JLCPCB sends it separately by express: about USD 25 for each of the two parcels.
 
 ## Acceptance checks
 

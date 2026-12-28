@@ -8,10 +8,16 @@ You need: a hot plate, a fine soldering iron, a multimeter, and a way to load fi
 
 1. **Count your leftovers** against [leftovers_to_count.csv](../hardware/parts/leftovers_to_count.csv). Anything short: add it to the order.
 2. **Parts:** upload [order_LCSC.csv](../hardware/parts/order_LCSC.csv) to LCSC's BOM tool. Prices and stock were read on 28 December 2026.
-3. **Boards and stencils:** `main_gerbers.zip` (four layers) and `control_gerbers.zip` (two layers) in `hardware/fab`, 1.6 mm thick. One stencil for the **underside** of
-   the main board, one for the **front** of the control board.
-4. **The rest:** [other_parts.csv](../hardware/parts/other_parts.csv): spacers, screws, inserts, feet.
-5. **Print** the [case](../hardware/case/README.md). Hold a printed `knob_pot` against a real pot before printing all ten.
+3. **Boards:** `main_gerbers.zip` (four layers) and `control_gerbers.zip` (two layers) in `hardware/fab`, 1.6 mm thick.
+4. **Stencils**, 0.12 mm thick, no frame. Paste goes on the **underside** of the main board and the **front** of the control board. Two ways to order them from JLCPCB:
+   - **Two small ones** (they can travel with the boards): `main_gerbers.zip`, *Bottom only*, custom size 130 x 130 mm; and `control_gerbers.zip`, *Top only*, 250 x 170 mm.
+   - **One for both boards:** `stencil_both_boards.zip`, *Top only*, 380 x 280 mm, *Multiple PCBs on one stencil: Yes*. The sheet costs half as much, but JLCPCB sends
+     stencils over 280 x 280 mm in a parcel of their own by express. Compare the shipping in the cart before you pay. Remark for the order: "The file has two designs, already arranged.
+     Please make them on one stencil, do not mirror or move them, and follow the paste layer." When you print one board, tape over the other board's openings.
+
+   ![Shared stencil: control board left, main board's underside right](images/stencil.png)
+5. **The rest:** [other_parts.csv](../hardware/parts/other_parts.csv): spacers, screws, inserts, feet.
+6. **Print** the [case](../hardware/case/README.md). Hold a printed `knob_pot` against a real pot before printing all ten.
 
 ## 2. Hot plate
 
