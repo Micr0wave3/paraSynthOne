@@ -16,23 +16,9 @@ The file isn't signed. It needs no installer and nothing else on the computer.
 
 ## Play
 
-- **Pattern.** Press play in the DAW and pattern A1 runs, locked to the song's position and tempo. With the DAW stopped, PLAY runs it at the synth's own tempo.
-- **Notes from the DAW.** The first note on the track stops the pattern, and the track plays the synth from then on. Press PLAY to give the song back to the pattern. The project remembers which.
-  Velocity 100 and up is an accent. Overlapping notes slide.
-- **Recording into a pattern.** With REC lit, notes from the DAW go into the running pattern instead.
-- **MIDI out.** The notes of the pattern and of the panel's keyboard come out of the plugin, to record or to play something else.
+Press play in the DAW and pattern A1 runs with the song. Notes on the track take over from the pattern; PLAY on the panel gives the song back to it. Right-click holds a button down.
 
-| On the panel | |
-|---|---|
-| Knob | drag up or down, Shift for fine, double-click for the starting value, or use the wheel |
-| Keyboard | click to play. With a step held, a key sets that step's note |
-| Step button | click switches the step on or off; the wheel over it changes its note |
-| Holding a key | right-click holds a key down, right-click again lets go. PATTERN held, then a step, picks a pattern |
-| TEMPO | drag or wheel to turn, click to press: clock source, MIDI channel, version |
-| Size | drag the window's edge |
-
-Everything else works as in the [user guide](../docs/user.md). Every knob, the waveform and the pattern can be automated. MIDI controllers: 74 cutoff,
-71 resonance, 75 decay, 7 volume, 5 slide time. Patterns are saved in the DAW's project.
+**The [manual](../docs/plugin.md)** explains the panel, patterns, recording, automation and settings, with a first pattern to follow step by step.
 
 Different from the hardware: the settings for its jacks, display and tempo knob are left out, SHIFT + PLAY has nothing to tune, and RESONANCE is spread evenly over the
 knob's travel. As on the hardware, pitch bend does nothing.

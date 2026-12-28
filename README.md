@@ -32,7 +32,7 @@ is checked against the 3D boards, and the firmware is tested in an emulator. How
 
 ## Play it now
 
-The same synth as a [VST3 plugin](plugin/README.md) for 64-bit Windows: the circuit modelled from its part values, with the real firmware inside.
+The same synth as a [VST3 plugin](plugin/README.md) for 64-bit Windows: the circuit modelled from its part values, with the real firmware inside. The [manual](docs/plugin.md) covers installing and playing it.
 
 ![The plugin's panel](docs/images/plugin_panel.png)
 
