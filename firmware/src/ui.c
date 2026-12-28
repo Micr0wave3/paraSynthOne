@@ -4,6 +4,7 @@
 static uint64_t down, seen;                                   // debounced buttons, and the last raw reading
 static uint32_t seen_at, now_ms;
 static uint8_t sounding[13];                          // the note each held key started, plus one
+static uint16_t away;                                 // held keys that play the synth at the outputs, not this one
 static int8_t kb_oct;                                 // the keyboard: 0 = C2 to C3
 static uint16_t held, edited;                         // steps held; whether that press changed something
 static uint8_t chain[16], chain_n;
@@ -15,7 +16,7 @@ static int request;
 static Pattern undo;
 static int8_t undo_at = -1;
 
-enum { P_CLOCK, P_CHANNEL, P_SEND, P_CV, P_FLIP, P_KNOB, P_TRIM, P_CVCAL, P_UPDATE, P_VERSION, PAGES };
+enum { P_CLOCK, P_CHANNEL, P_KEYS, P_SEND, P_CV, P_FLIP, P_KNOB, P_TRIM, P_CVCAL, P_UPDATE, P_VERSION, PAGES };
 #define KEY(b) (down >> (b) & 1)
 
 void ui_message(const char *s) { snprintf(msg, sizeof msg, "%s", s); msg_until = now_ms+1500; }
@@ -77,14 +78,25 @@ bool ui_key_held(uint8_t note) {
     return false;
 }
 
+static bool key_plays(uint8_t note, bool out) {
+    for (int k = 0; k < 13; k++) if (sounding[k] == note+1 && (away >> k & 1) == out) return true;
+    return false;
+}
+
+static void key_midi(int st, int n, int v) { midi_out(st | (set.channel ? set.channel-1 : 0), n+24, v); }
+
 static void key_up(int k) {
     if (!sounding[k]) return;
     uint8_t n = sounding[k]-1;
+    bool out = away >> k & 1;
     sounding[k] = 0;
-    if (ui_key_held(n)) return;                       // the other C still holds it
-    seq_live_off(n);
-    midi_out(0x80 | (set.channel ? set.channel-1 : 0), n+24, 0);
+    away &= ~(1 << k);
+    if (key_plays(n, out)) return;                    // the other C still holds it
+    if (out) other_off(n); else seq_live_off(n);
+    if (out || !set.keys_out) key_midi(0x80, n, 0);
 }
+
+static void keys_up(void) { for (int k = 0; k < 13; k++) key_up(k); }
 
 static void key_down(int k) {
     int n = kb_low()+k;
@@ -101,11 +113,13 @@ static void key_down(int k) {
     }
     bool acc = KEY(B_ACC);
     if (acc || KEY(B_SLIDE)) used_mod = true;
-    if (ui_key_held(n)) midi_out(0x80 | (set.channel ? set.channel-1 : 0), n+24, 0);
+    bool out = set.keys_out && !seq.rec && !held;     // recording and choosing a step's note are about the pattern: heard here
+    if (key_plays(n, out) && (out || !set.keys_out)) key_midi(0x80, n, 0);
     sounding[k] = n+1;
-    seq_live_on(n, acc);
+    away |= out << k;
+    if (out) other_on(n); else seq_live_on(n, acc);
     if (seq.rec && KEY(B_SLIDE) && seq.last_rec < 16) seq_pat()->s[seq.last_rec].flags |= SLIDE;
-    midi_out(0x90 | (set.channel ? set.channel-1 : 0), n+24, acc ? 120 : 80);
+    if (out || !set.keys_out) key_midi(0x90, n, acc ? 120 : 80);
 }
 
 static void pressed(int b) {
@@ -183,7 +197,8 @@ static void turned(int d) {
     switch (page) {
     case -1: set.tempo = clampi(KEY(B_SHIFT) ? set.tempo+d : (set.tempo+(d > 0 ? 0 : 9))/10*10+10*d, 200, 3000); break;
     case P_CLOCK: set.clock = clampi(set.clock+d, 0, 3); break;
-    case P_CHANNEL: for (int k = 0; k < 13; k++) key_up(k); seq_live_clear(); set.channel = clampi(set.channel+d, 0, 16); break;
+    case P_CHANNEL: keys_up(); seq_live_clear(); set.channel = clampi(set.channel+d, 0, 16); break;
+    case P_KEYS: keys_up(); set.keys_out = d > 0; break;
     case P_SEND: set.send_clock = d > 0; break;
     case P_CV: set.cv_in = d > 0; break;
     case P_FLIP: set.flip = d > 0; break;
@@ -239,7 +254,7 @@ uint64_t ui_lights(void) {
         int n = held ? p->s[show].note : voice_now(), k = n-kb_low();
         l |= 1ull << (B_C+(k >= 0 && k <= 12 ? k : n%12));
     }
-    return l;
+    return l | (uint64_t)away << B_C;                 // and the keys that play the other synth
 }
 
 // ---------------------------------------------------------------- display
@@ -296,6 +311,7 @@ void ui_draw(uint8_t *fb) {
     switch (page) {
     case P_CLOCK: lines(fb, "CLOCK FROM", clocks[set.clock]); return;
     case P_CHANNEL: sprintf(t, set.channel ? "%d" : "ALL", set.channel); lines(fb, "MIDI CHANNEL", t); return;
+    case P_KEYS: lines(fb, "KEYS PLAY", set.keys_out ? "OUTPUTS" : "THIS SYNTH"); return;
     case P_SEND: lines(fb, "SEND CLOCK", set.send_clock ? "ON" : "OFF"); return;
     case P_CV: lines(fb, "CV AND GATE IN", set.cv_in ? "ON" : "OFF"); return;
     case P_FLIP: lines(fb, "DISPLAY", set.flip ? "FLIPPED" : "NORMAL"); return;
@@ -315,4 +331,5 @@ void ui_draw(uint8_t *fb) {
     else if (seq.chain_n) { sprintf(t, "CHAIN %d/%d", seq.chain_i+1, seq.chain_n); draw_text(fb, 66, 3, t, false); }
     else if (seq.rec && seq.playing) draw_text(fb, 66, 3, "REC", false);
     else if (seq.rec) { sprintf(t, "REC AT %d", (seq.rec_pos < seq_pat()->len ? seq.rec_pos : 0)+1); draw_text(fb, 66, 3, t, false); }
+    else if (set.keys_out) draw_text(fb, 66, 3, "KEYS OUT", false);
 }

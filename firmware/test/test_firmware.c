@@ -125,16 +125,38 @@ int main(int argc, char **argv) {
     turn(13); emu_run(60); picture("tempo");
     uint32_t before = screen_sum(); CHECK(before != home);
     hold(PATTERN); emu_run(50); picture("pattern"); let(PATTERN);
-    tap(ENC); emu_run(50); picture("settings"); for (int i = 0; i < 10; i++) tap(ENC);
+    tap(ENC); emu_run(50); picture("settings"); for (int i = 0; i < 11; i++) tap(ENC);
     emu_run(4500);
     CHECK(w.erases >= 8);
     boot(); emu_run(50);
     CHECK(w.lights >> 4 & 1 && screen_sum() == before);
 
+    // KEYS PLAY = OUTPUTS: a melody goes to the jacks and out over USB while the demo carries on in here, and the setting survives a power cut
+    for (int i = 0; i < 3; i++) tap(ENC);
+    turn(1); emu_run(50); picture("keys_play"); for (int i = 0; i < 9; i++) tap(ENC);
+    emu_run(1600); boot(); picture("keys_out");
+    if (enumerate()) return 1;
+    w.trigs = 0; tap(PLAY); emu_run(1890); int alone = w.trigs; tap(PLAY); emu_run(300);
+    w.trigs = w.usb_in_n = w.din_n = 0; tap(PLAY); double own[8]; int turns = 0;
+    for (int k = 0; k < 8; k++) {
+        hold(C+k); emu_run(105); own[k] = w.dac[0]; CHECK(w.gate && fabs(w.dac[1]-(12+k)/12.0) < 0.0011 && w.lights >> (C+k) & 1);
+        let(C+k); emu_run(k < 7 ? 105 : 75); CHECK(!w.gate);
+        turns += k && own[k] != own[k-1];
+    }
+    CHECK(w.trigs == alone && turns >= 4);            // the pattern didn't notice
+    tap(PLAY); int kon = 0, koff = 0, tick = 0;
+    for (int i = 0; i < w.usb_in_n; i += 4) { uint8_t *m = w.usb_in+i+1; if (m[0] == 0x90) CHECK(m[1] == 36+kon++); koff += m[0] == 0x80; tick += m[0] == 0xf8; }
+    int din = 0; for (int i = 0; i < w.din_n; i++) din += w.din[i] == 0x90;
+    CHECK(kon == 8 && koff == 8 && din == 8 && tick > 80);
+    hold(C); CHECK(w.gate && w.rel && !w.trig); let(C); emu_run(20); CHECK(!w.gate);      // stopped: only the other synth plays
+    for (int i = 0; i < 3; i++) tap(ENC);
+    turn(-1); for (int i = 0; i < 9; i++) tap(ENC);
+    hold(C); emu_run(8); CHECK(w.gate && !w.rel && fabs(cents(12)) < 2); let(C); emu_run(1600);
+
     // calibration of CV IN with a cable, and a wrong cable
-    for (int i = 0; i < 8; i++) tap(ENC);
+    for (int i = 0; i < 9; i++) tap(ENC);
     w.cv_cable = true; tap(PLAY); emu_run(400); picture("calibrated"); uint32_t good = screen_sum(); emu_run(1500);
-    for (int i = 0; i < 8; i++) tap(ENC);
+    for (int i = 0; i < 9; i++) tap(ENC);
     w.cv_cable = false; w.cv_in = 0; tap(PLAY); emu_run(400); CHECK(screen_sum() != good); emu_run(1500);
 
     // a dead oscillator and no 12 V: says so, and still runs
@@ -143,7 +165,7 @@ int main(int argc, char **argv) {
     // no display fitted
     w.no_display = true; boot(); CHECK(!w.muted); tap(PLAY); CHECK(w.lights >> PLAY & 1); tap(PLAY); w.no_display = false;
     // update mode hands over to the chip's own loader
-    boot(); for (int i = 0; i < 9; i++) tap(ENC);
+    boot(); for (int i = 0; i < 10; i++) tap(ENC);
     picture("update");
     tap(PLAY); emu_run(200); CHECK(w.bootloader == 1);
     printf("deepest stack %u bytes\n", 0x20004000-w.min_sp);

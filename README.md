@@ -13,7 +13,7 @@ is checked against the 3D boards, and the firmware is tested in an emulator. How
 - **Sound.** Saw or square, diode ladder filter, accent that builds up over repeated accents, slide. All analog; the controller only sets pitch and timing.
 - **Extra knobs.** Drive, filter FM, slide time, separate decay for accented notes, and resonance up to self-oscillation.
 - **Keyboard.** C to C with black keys between the white ones, over five octaves in all. Keys light with the notes a pattern plays.
-- **Sequencer.** Sixteen step buttons in a row of their own. 64 patterns of up to 16 steps, chains, live and step recording. Patterns are saved by themselves.
+- **Sequencer.** Sixteen step buttons in a row of their own. 64 patterns of up to 16 steps, chains, live and step recording. Patterns are saved by themselves. The keys can play a second synth while the pattern runs.
 - **Connections.** USB MIDI, MIDI in and out on 3.5 mm TRS (type A), CV and gate in and out at 1 V per octave, line out, headphones.
 - **Tunes itself** at power-up, in about two seconds.
 

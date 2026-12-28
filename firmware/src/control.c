@@ -115,11 +115,11 @@ void app_cv(int reading, bool gate) {
 // ---------------------------------------------------------------- every tick
 static void clock_out(void) { if (set.send_clock) midi_out(0xf8, 0, 0); }
 
-static void notes_out(void) {                         // whatever the sequencer plays goes out too: slides overlap, accents are loud
+static void notes_out(void) {                         // whatever the sequencer plays goes out too, unless the outputs belong to the keys: slides overlap, accents are loud
     static uint8_t sent = 255;
     static bool was;
     static uint8_t last;
-    bool g = vout.gate && !seq.live_n;
+    bool g = vout.gate && !seq.live_n && !set.keys_out;
     uint8_t n = voice_now(), ch = set.channel ? set.channel-1 : 0;
     if (g && (!was || n != last || sent == 255)) {
         uint8_t old = sent;

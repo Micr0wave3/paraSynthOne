@@ -123,25 +123,34 @@ void seq_step_entry(uint8_t flags) {
     changed();
 }
 
+void keys_add(uint8_t *k, uint8_t *n, uint8_t note) {
+    keys_drop(k, n, note);
+    if (*n == KEYS) memmove(k, k+1, --*n);
+    k[(*n)++] = note;
+}
+
+int keys_drop(uint8_t *k, uint8_t *n, uint8_t note) {
+    for (int i = 0; i < *n; i++) {
+        if (k[i] != note) continue;
+        bool top = i == *n-1;
+        memmove(k+i, k+i+1, --*n-i);
+        return top ? 2 : 1;
+    }
+    return 0;
+}
+
 void seq_live_on(uint8_t note, bool acc) {
     bool legato = seq.live_n > 0;
-    for (int i = 0; i < seq.live_n; i++)
-        if (seq.live[i] == note) { memmove(seq.live+i, seq.live+i+1, --seq.live_n-i); break; }
-    if (seq.live_n == sizeof seq.live) memmove(seq.live, seq.live+1, --seq.live_n);
-    seq.live[seq.live_n++] = note;
+    keys_add(seq.live, &seq.live_n, note);
     voice_note(note, acc, legato);
     if (seq.rec) record(note, acc, legato);
 }
 
 void seq_live_off(uint8_t note) {
-    for (int i = 0; i < seq.live_n; i++) {
-        if (seq.live[i] != note) continue;
-        bool top = i == seq.live_n-1;
-        memmove(seq.live+i, seq.live+i+1, --seq.live_n-i);
-        if (!seq.live_n) { voice_off(); seq.gate = false; seq.held_at = -1; }
-        else if (top) voice_note(seq.live[seq.live_n-1], vout.acc, true);                 // back to the key still held
-        return;
-    }
+    int was = keys_drop(seq.live, &seq.live_n, note);
+    if (!was) return;
+    if (!seq.live_n) { voice_off(); seq.gate = false; seq.held_at = -1; }
+    else if (was == 2) voice_note(seq.live[seq.live_n-1], vout.acc, true);                // back to the key still held
 }
 
 void seq_live_clear(void) {

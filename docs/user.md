@@ -12,6 +12,20 @@ The keys play from C to C, live, whether a pattern runs or not. A held key takes
 - Keys light with whatever sounds, so a running pattern shows its notes. Notes outside the keyboard's octave light the key of the same name.
 - Keys go out over USB and MIDI OUT too.
 
+### Play a melody on another synth
+
+This synth plays one note at a time. To play a melody over its pattern, let the keys play a second synth:
+
+1. Connect the second synth to MIDI OUT, to CV OUT and GATE OUT, or through a computer on USB. For MIDI, set it to the channel under MIDI CHANNEL, or to channel 1 if that says ALL.
+2. Press the big knob until the display says KEYS PLAY, and turn it to **OUTPUTS**.
+3. Press PLAY. The settings close, the pattern starts, and the display shows KEYS OUT. Play the keys.
+
+- The pattern plays only in this synth. Its notes no longer go out; the clock still does.
+- The keys are silent here, also while the pattern is stopped. Nothing you play is recorded.
+- While REC is lit, or while you hold a step to choose its note, the keys play this synth instead, and nothing goes out.
+- Over CV, the newest key plays, and overlapping keys keep the gate up. SLIDE TIME and TUNE don't reach the other synth. Over MIDI, every key is sent, so chords work.
+- MIDI IN, USB and CV IN still play this synth and take over from the pattern.
+
 ## Sound
 
 | Knob | Does |
@@ -61,7 +75,7 @@ Press REC, then play on the keys, from a MIDI keyboard or from CV and gate.
 
 - A held MIDI key takes over from the sequencer. Overlapping keys slide; velocity 100 and up accents.
 - Notes C1 to C5 (MIDI 24 to 72) play as they are; others are moved by octaves until they fit.
-- The sequencer and the keys send their notes, and the clock goes out, over USB and MIDI OUT.
+- The sequencer and the keys send their notes, and the clock goes out, over USB and MIDI OUT. With KEYS PLAY set to OUTPUTS, only the keys do, and CV OUT and GATE OUT are theirs too.
 - With clock set to AUTO, a start message or a running clock on USB or MIDI IN takes over the tempo.
 - CV IN and CV OUT: 1 V per octave, 0 V is C1. CV OUT ends at 4 V, C5. GATE OUT is 5 V, GATE IN switches at about 2 V.
 - MIDI jacks are TRS type A. For a 5-pin plug, use a type A adapter.
@@ -75,6 +89,7 @@ Press the big knob to step through these, and turn it to change one. Pressing pa
 |---|---|
 | CLOCK FROM | auto, internal, USB, MIDI in |
 | MIDI CHANNEL | all, or 1 to 16. Notes go out on channel 1 when set to all |
+| KEYS PLAY | this synth, or the outputs: [another synth](#play-a-melody-on-another-synth), while the pattern plays here |
 | SEND CLOCK | on, off |
 | CV AND GATE IN | on, off |
 | DISPLAY | normal, or upside down |

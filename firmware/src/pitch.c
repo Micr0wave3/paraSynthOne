@@ -68,6 +68,24 @@ void voice_off(void) {
     vout.rel = true;
 }
 
+// ---------------------------------------------------------------- another synth, at CV OUT and GATE OUT
+#define OTHER_FIRST (TICK_HZ/250)                     // CV OUT's filter settles for 4 ms before the gate
+static uint8_t other[KEYS], other_n, other_now, other_wait;
+static bool other_gate;
+
+void other_on(uint8_t note) {
+    bool legato = other_n > 0;                        // overlapping keys keep the gate up. The other synth does its own sliding
+    keys_add(other, &other_n, note);
+    other_now = note;
+    if (!legato) { other_gate = false; other_wait = OTHER_FIRST; }
+}
+
+void other_off(uint8_t note) {
+    if (!keys_drop(other, &other_n, note)) return;
+    if (other_n) other_now = other[other_n-1];
+    else { other_gate = false; other_wait = 0; }
+}
+
 void voice_tick(int sense, int knob) {
     if (wait && !--wait) {
         vout.gate = vout.trig = true;
@@ -89,5 +107,7 @@ void voice_tick(int sense, int knob) {
         off = tune_qc(&tune, code)-want;
         if (off > -20 && off < 20) off = 0;           // arrived, within the converter's noise
     }
-    vout.dac_b = cv_code(now*400+off);
+    if (other_wait && !--other_wait) other_gate = true;
+    vout.dac_b = cv_code(set.keys_out ? other_now*400 : now*400+off);
+    vout.gate_out = set.keys_out ? other_gate : vout.gate;
 }

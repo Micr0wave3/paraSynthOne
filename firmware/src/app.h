@@ -5,7 +5,7 @@
 #include <string.h>
 
 #define TICK_HZ 4000                 // the sound engine runs this often
-#define VERSION "1.1"
+#define VERSION "1.2"
 
 // ---- patterns
 enum { ON = 1, ACC = 2, SLIDE = 4, TIE = 8 };       // step flags. SLIDE: this note runs into the next one, as on the original
@@ -13,6 +13,7 @@ typedef struct { uint8_t note, flags; } Step;        // note: semitones above C1
 typedef struct { uint8_t len, spare; Step s[16]; uint8_t pad[2]; } Pattern;           // 36 bytes
 #define PATTERNS 64
 #define TOP_NOTE 48
+#define KEYS 8                       // held keys remembered, to go back to
 
 typedef struct {
     Pattern pat[PATTERNS];
@@ -25,7 +26,7 @@ typedef struct {
     int8_t skip;                     // step not to play again, because the player has just played it
     int8_t held_at;                  // step that a held key was recorded on
     bool gate;                       // the sequencer holds a note
-    uint8_t live[8], live_n;         // keys held down, newest last
+    uint8_t live[KEYS], live_n;      // keys held down, newest last
     uint8_t last_rec;
 } Seq;
 extern Seq seq;
@@ -40,6 +41,8 @@ void seq_live_clear(void);
 void seq_select(uint8_t pattern);
 void seq_chain(const uint8_t *p, uint8_t n);
 void seq_step_entry(uint8_t flags);  // TIE or a rest, while recording stopped
+void keys_add(uint8_t *k, uint8_t *n, uint8_t note);
+int keys_drop(uint8_t *k, uint8_t *n, uint8_t note);            // 0: wasn't there, 1: an older one, 2: the newest
 static inline Pattern *seq_pat(void) { return &seq.pat[seq.cur]; }
 uint8_t fold(int note, int lo, int hi);
 
@@ -54,10 +57,12 @@ int tune_qc(const Tune *t, int code);
 int tune_from_ticks(uint32_t ticks, uint32_t cycles, uint32_t hz);
 
 // ---- voice
-typedef struct { uint16_t dac_a, dac_b; bool gate, trig, rel, acc, slide; } VoiceOut;
+typedef struct { uint16_t dac_a, dac_b; bool gate, trig, rel, acc, slide, gate_out; } VoiceOut;           // gate_out: the GATE OUT jack
 extern VoiceOut vout;
 void voice_note(uint8_t note, bool acc, bool slide);
 void voice_off(void);
+void other_on(uint8_t note);         // the synth at the outputs, when the keys play that
+void other_off(uint8_t note);
 void voice_tick(int sense, int tune_knob_qc);
 int cv_code(int qc);
 uint8_t voice_now(void);
@@ -69,7 +74,9 @@ typedef struct {
     uint16_t tempo;                  // tenths of a beat per minute
     int16_t cv_trim;                 // CV OUT error at 4 V, in mV
     int16_t cvin_zero, cvin_full;    // CV IN readings at 0 V and 4 V
-    uint8_t knob_rev, spare[19];
+    uint8_t knob_rev;
+    uint8_t keys_out;                // the synth's own keys play another synth, through every output, and the pattern stays in here
+    uint8_t spare[18];
 } Settings;                          // 34 bytes
 extern Settings set;
 void settings_default(void);

@@ -274,7 +274,7 @@ static void panel(void) {
     turn(3); CHECK(set.tempo == 1230); hold(B_SHIFT); turn(-4); let(B_SHIFT); CHECK(set.tempo == 1226); turn(-1); CHECK(set.tempo == 1220);
     turn(-500); CHECK(set.tempo == 200); turn(900); CHECK(set.tempo == 3000);
     tap(B_ENC); turn(1); CHECK(set.clock == CLK_INT && set.tempo == 3000); tap(B_ENC); turn(4); CHECK(set.channel == 4);
-    for (int i = 0; i < 6; i++) tap(B_ENC);
+    for (int i = 0; i < 7; i++) tap(B_ENC);
     tap(B_PLAY); CHECK(ui_request() == DO_CVCAL && !seq.playing);
     tap(B_REC); CHECK(seq.rec); tap(B_TIE); tap(B_REST); CHECK(seq.rec_pos == 2 && s[0].flags == TIE && s[1].flags == 0); tap(B_REC);
     srand(2);                                          // every key at random: nothing goes out of range
@@ -339,10 +339,63 @@ static void keyboard(void) {
     CHECK(seen >> 3 & 1 && seen >> 4 & 1 && seen >> 5 & 1);
 }
 
+#define NEAR(a, b) (abs((a)-(b)) <= 1)
+static int went(int st) { int n = 0; for (int i = 0; i < out_n; i++) n += (out[i][0] & 0xf0) == st; return n; }
+static void other_synth(void) {                       // KEYS PLAY = OUTPUTS: the keys play another synth while the pattern stays here
+    fresh(); raw = 0; tap(0); tap(0); tap(B_ENC); tap(B_ENC); tap(B_ENC); CHECK(!set.keys_out); turn(1); CHECK(set.keys_out == 1); turn(1); CHECK(set.keys_out == 1);
+    turn(-1); CHECK(!set.keys_out); turn(1); tap(0); tap(0); CHECK(!(seq.pat[0].s[0].flags & ON));
+    for (int i = 0; i < 16; i += 2) set_step(i, 12+i, ON);
+    // the pattern as it plays with nobody at the keys, and again with a melody over it
+    Ev alone[16]; app_play(); ev_n = 0; run(16*STEP_TICKS-20); app_stop(); run(400); CHECK(ev_n == 8); memcpy(alone, ev, sizeof alone);
+    CHECK(went(0x90) == 0 && !vout.gate_out);         // its notes stay in
+    out_n = 0; app_play(); ev_n = 0;
+    int at = 0;
+    for (int k = 0; k < 8; k++) {
+        (hold)(B_C+k);
+        for (int i = 0; i < STEP_TICKS; i++) { int n = ev_n; run(1); if (ev_n > n) ev[n & 511].at = at; at++; if (i > 40) CHECK(vout.gate_out && NEAR(vout.dac_b, cv_code((12+k)*400))); }
+        CHECK(LIT(k));
+        (let)(B_C+k);
+        for (int i = 0; i < STEP_TICKS-(k == 7 ? 20 : 0); i++) { int n = ev_n; run(1); if (ev_n > n) ev[n & 511].at = at; at++; CHECK(!vout.gate_out); }
+    }
+    app_stop(); run(400);
+    CHECK(ev_n == 8); for (int i = 0; i < 8; i++) CHECK(ev[i].note == alone[i].note && ev[i].at == alone[i].at && ev[i].len == alone[i].len && ev[i].acc == alone[i].acc);
+    CHECK(out_n == 16); for (int k = 0; k < 8; k++) CHECK(out[2*k][0] == 0x90 && out[2*k][1] == 36+k && out[2*k][2] == 80 && out[2*k+1][0] == 0x80 && out[2*k+1][1] == 36+k);
+    CHECK(seq.pat[0].s[0].note == 12 && seq.pat[0].s[1].flags == 0);                      // nothing recorded
+    // stopped: silent here. Overlapping keys keep the gate up, the newest plays, and letting go returns to the one still held
+    hold(B_C); run(40); CHECK(!vout.gate && vout.gate_out && NEAR(vout.dac_b, 1000) && LIT(0));
+    (hold)(B_C+7); bool up = true; for (int i = 0; i < 40; i++) { run(1); up &= vout.gate_out; } CHECK(up && NEAR(vout.dac_b, cv_code(19*400)));
+    let(B_C+7); run(4); CHECK(vout.gate_out && NEAR(vout.dac_b, 1000)); let(B_C); run(4); CHECK(!vout.gate_out && !vout.gate);
+    // the pitch arrives before the gate
+    (hold)(B_HIGH_C); run(1); CHECK(NEAR(vout.dac_b, 2000) && !vout.gate_out); run(40); CHECK(vout.gate_out); let(B_HIGH_C);
+    out_n = 0; hold(B_ACC); tap(B_C+2); let(B_ACC); CHECK(out_n == 2 && out[0][2] == 120);
+    // a computer that sends the key back doesn't make this synth play it; a MIDI keyboard still does, and stays off the outputs
+    hold(B_C+2); midi_byte(SRC_USB, 0x90); midi_byte(SRC_USB, 38); midi_byte(SRC_USB, 80); run(40); CHECK(!vout.gate); let(B_C+2); run(20);
+    out_n = 0; midi_byte(SRC_DIN, 0x90); midi_byte(SRC_DIN, 40); midi_byte(SRC_DIN, 80); run(40); CHECK(vout.gate && voice_now() == 16 && !vout.gate_out && !out_n);
+    midi_byte(SRC_DIN, 40); midi_byte(SRC_DIN, 0); run(40); CHECK(!vout.gate);
+    // with REC lit, or a step held, the keys work on the pattern: heard here, not there
+    out_n = 0; tap(B_REC); hold(B_C+4); run(40); CHECK(vout.gate && !vout.gate_out && seq.pat[0].s[0].note == 16); let(B_C+4); tap(B_REC); run(40); CHECK(!vout.gate && !out_n);
+    hold(3); hold(B_C+5); run(40); CHECK(vout.gate && !vout.gate_out && seq.pat[0].s[3].note == 17); let(B_C+5); let(3); run(40); CHECK(!vout.gate && !out_n);
+    // a key held while REC goes on belongs to the other synth until it is let go, even with the same note played here
+    hold(B_C); tap(B_REC); tap(B_OCTDN); hold(B_HIGH_C); run(40); CHECK(vout.gate && vout.gate_out); let(B_C); run(40); CHECK(vout.gate && !vout.gate_out && went(0x80) == 1);
+    let(B_HIGH_C); tap(B_OCTUP); tap(B_REC); run(40); CHECK(!vout.gate && went(0x90) == 1 && went(0x80) == 1);
+    // the same note on both Cs goes off once, with the last
+    out_n = 0; hold(B_C); tap(B_OCTDN); hold(B_HIGH_C); let(B_C); run(40); CHECK(vout.gate_out); let(B_HIGH_C); tap(B_OCTUP); run(40); CHECK(!vout.gate_out && went(0x90) == went(0x80));
+    // switching over lets go of everything, in both directions, and a pattern note already sent is ended
+    out_n = 0; hold(B_C); tap(B_ENC); tap(B_ENC); tap(B_ENC); turn(-1); run(40); CHECK(!set.keys_out && !vout.gate_out && !vout.gate && went(0x80) == 1); let(B_C); CHECK(went(0x80) == 1);
+    hold(B_C); run(40); CHECK(vout.gate && vout.gate_out); turn(1); run(40); CHECK(!vout.gate && !vout.gate_out && went(0x80) == 2); let(B_C); CHECK(went(0x80) == 2);
+    turn(-1); out_n = 0; app_play(); run(STEP_TICKS/4); CHECK(went(0x90) == 1 && vout.gate_out); turn(1); run(1); CHECK(went(0x80) == 1 && vout.gate && !vout.gate_out); app_stop(); run(400);
+    // the clock still goes out, and the setting is kept
+    set.send_clock = 1; out_n = 0; run(TICK_HZ); CHECK(went(0xf0) >= 40);
+    for (int i = 0; i < 4000; i++) store_poll(++t_ms, true);
+    settings_default(); CHECK(!set.keys_out); store_load(); CHECK(set.keys_out);
+    // off, everything is as it was: the jack follows the voice and the pattern's notes go out
+    set.keys_out = 0; set.send_clock = 0; out_n = 0; app_play(); for (int i = 0; i < 8*STEP_TICKS; i++) { run(1); CHECK(vout.gate_out == vout.gate); } app_stop(); run(400); CHECK(went(0x90) >= 4 && went(0x90) == went(0x80));
+}
+
 int main(void) {
     _Static_assert(sizeof(Pattern) == 36 && sizeof(Settings) == 34 && sizeof(Tune) <= 40, "record size");
     fresh();
-    sequencer(); timing(); patterns(); midi(); clocks(); recording(); cv_gate(); pitch(); storage(); panel(); keyboard();
+    sequencer(); timing(); patterns(); midi(); clocks(); recording(); cv_gate(); pitch(); storage(); panel(); keyboard(); other_synth();
     printf("logic: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

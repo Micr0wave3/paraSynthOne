@@ -61,7 +61,7 @@ Underside, last: the three 40-pin sockets.
 
 1. Join the boards with the spacers and M3 x 6 mm screws. They only go together one way. Take the bench supply off J4: from now on use USB-C.
 2. Hold **BOOT**, tap **RESET**, let go. Both are on the main board's underside. The computer sees "STM32 BOOTLOADER".
-3. Load `firmware/parasynth_one.bin` (version 1.1 goes with control board rev 1.1: the buttons are read in a longer chain than on rev 1.0) to address `0x08000000`, with STM32CubeProgrammer (choose USB) or dfu-util:
+3. Load `firmware/parasynth_one.bin` (versions 1.1 and later go with control board rev 1.1: the buttons are read in a longer chain than on rev 1.0) to address `0x08000000`, with STM32CubeProgrammer (choose USB) or dfu-util:
 
 ```
 dfu-util -a 0 -s 0x08000000:leave -D parasynth_one.bin

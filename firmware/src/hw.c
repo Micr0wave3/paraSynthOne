@@ -53,7 +53,7 @@ void midi_out(uint8_t st, uint8_t a, uint8_t b) {
 }
 
 static void pins(void) {                              // all at the same instant, so charge and release never overlap
-    uint32_t on = vout.gate | vout.acc << 2 | vout.trig << 8 | vout.rel << 9 | vout.slide << 11;
+    uint32_t on = vout.gate_out | vout.acc << 2 | vout.trig << 8 | vout.rel << 9 | vout.slide << 11;
     BSRR(GPIOB) = on | (~on & 0x0b05) << 16;
 }
 
@@ -307,7 +307,7 @@ int main(void) {
             int turn = (int16_t)((uint16_t)TIM_CNT(TIM3)-knob_at)/4;      // four counts a click
             knob_at += turn*4;
             lock(); ui_scan(raw, set.knob_rev ? -turn : turn, ms); unlock();
-            if (seq.playing || vout.gate) loud = ms;
+            if (seq.playing || vout.gate || vout.gate_out) loud = ms;
             store_poll(ms, ms-loud > 3000);
         }
         if (ms-drawn >= 8) { drawn = ms; display(); }
