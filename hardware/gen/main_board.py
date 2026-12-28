@@ -65,7 +65,7 @@ b.block("CONTROLLER", "USB loads the firmware: hold BOOT, tap RESET. No audio pa
 b.add("STM32", {
     "1": "+3V3", "9": "+3V3A", "24": "+3V3", "36": "+3V3", "48": "+3V3", "8": "GND", "23": "GND", "35": "GND", "47": "GND",
     "2": None, "3": None, "4": None, "5": None, "6": None, "7": "NRST", "44": "BOOT0",
-    "10": None, "11": "TUNE_W", "12": "CV_IN", "13": "V12_SENSE", "14": "DAC_CS", "15": "DAC_SCK", "16": None, "17": "DAC_SDI",
+    "10": "PITCH_SNS", "11": "TUNE_W", "12": "CV_IN", "13": "V12_SENSE", "14": "DAC_CS", "15": "DAC_SCK", "16": None, "17": "DAC_SDI",
     "18": "GATE_3V", "19": "LED_OFF", "20": "ACC", "21": "BTN_LOAD", "22": "SLIDE",
     "25": "LED_LATCH", "26": "SR_CLK", "27": "SR_MISO", "28": "SR_MOSI",
     "29": "UNMUTE", "30": "MIDI_TX", "31": "MIDI_RX", "32": "USB_DM", "33": "USB_DP", "34": "SWDIO", "37": "SWCLK",
@@ -96,25 +96,26 @@ for sig in ("SLIDE", "ACC", "UNMUTE"):
     R(22e3, OSC if sig == "SLIDE" else ENV, out)
 
 # ------------------------------------------------------------------ slide
-b.block("SLIDE", "Two identical glides: one for the oscillator, one for CV OUT. The switch shorts them on steps without slide.",
+b.block("SLIDE", "An analog glide for the oscillator. The switch shorts it on steps without slide.",
         "The CD4053's third section picks saw (high) or square (low) for the filter.")
 uosc = b.opamps("TLV2374", OSC, "Slide and oscillator")
 usum = b.opamps("TLV2374", FLT, "Cutoff control and CV OUT")
 b.amp(uosc, 1, "DAC_A", "SLA_D", "SLA_D")
 R("R_SL_MIN", "SLA_P", "SLA_C"); R("R_SL_SHORT", "SLA_D", "SLA_S")
-C("1u_film", "SLA_C", name="C_SL"); C("470n_film", "SLA_C", name="C_SL")
+b.film(6, "SLA_C", name="C_SL")
 b.amp(uosc, 2, "SLA_C", "PITCH", "PITCH")
 b.add("CD4053", {"16": OSC, "6": "GND", "7": "GND", "8": "GND", "11": "SHORT_12", "10": "SHORT_12", "9": "WAVE_SEL",
-                 "14": "SLA_C", "13": "SLA_S", "12": None, "15": "SLB_C", "1": "SLB_S", "2": None,
+                 "14": "SLA_C", "13": "SLA_S", "12": None, "15": "GND", "1": "GND", "2": "GND",
                  "4": "OSC_SEL", "3": "SAW", "5": "SQ"})
 C("100n", OSC)
 R(100e3, OSC, "WAVE_SEL"); C("100n", "WAVE_SEL")
-b.amp(usum, 1, "DAC_B", "SLB_D", "SLB_D")
-R("R_SL_MIN", "SLB_P", "SLB_C"); R("R_SL_SHORT", "SLB_D", "SLB_S")
-C("1u_film", "SLB_C", name="C_SL"); C("470n_film", "SLB_C", name="C_SL")
-b.amp(usum, 2, "SLB_C", "CVO_FB", "CVO_D")
-R(470, "CVO_D", "CV_OUT"); R(10e3, "CV_OUT", "CVO_FB"); C("100p", "CVO_D", "CVO_FB")
 tp("PITCH")
+
+b.block("CV OUT", "The controller reads the gliding pitch (PITCH_SNS) and DAC B follows it, so CV OUT slides too.")
+R(4.7e3, "PITCH", "PITCH_SNS"); R(15e3, "PITCH_SNS", "GND"); C("100n", "PITCH_SNS")
+R(10e3, "DAC_B", "CVB_F"); C("100n", "CVB_F")
+b.amp(usum, 2, "CVB_F", "CVO_FB", "CVO_D"); b.amp(usum, 1, "R6", "SPARE2", "SPARE2")
+R(470, "CVO_D", "CV_OUT"); R(10e3, "CV_OUT", "CVO_FB"); C("100p", "CVO_D", "CVO_FB")
 
 # ------------------------------------------------------------------ oscillator
 b.block("OSCILLATOR", "Exponential converter, then a ramp that falls from 5 V and is reset by the comparator.",
@@ -175,9 +176,10 @@ b.block("RESONANCE", "Part of the inverted input is mixed in, so resonance costs
         "RV1 sets where self-oscillation starts.")
 C("100n_C0G", "OSC_SEL", "INV_C", name="C_INV"); R("R_INV", "INV_C", "INV_M"); R("R_INVF", "INV_M", "INV_O")
 b.amp(uflt, 4, "R6", "INV_M", "INV_O")
-R("R_MF", "VCF", "RES_HI"); R("R_MI", "INV_O", "RES_HI")
-b.amp(uamp, 1, "RES_W", "FBK_G", "FBK"); R("R_FBA", "FBK", "FBK_G"); R("R_FBG", "FBK_G", "R6")
-C("1u_film", "FBK", "FBK_C", name="C_FB"); R("R_FB", "FBK_C", "FBK_T")
+R("R_MF", "VCF", "RES_X"); R("R_MI", "INV_O", "RES_X"); b.film(1, "RES_X", "RES_HI", name="C_RES")
+C("100n_C0G", "RES_W", "RES_P", name="C_RESW"); R("R_RESB", "RES_P", "R6")
+b.amp(uamp, 1, "RES_P", "FBK_G", "FBK"); R("R_FBA", "FBK", "FBK_G"); R("R_FBG", "FBK_G", "R6")
+b.film(2, "FBK", "FBK_C", name="C_FB"); R("R_FB", "FBK_C", "FBK_T")
 b.add("TRIM10k", ["FBK_T", "LAD_BR", "LAD_BR"], value="10k RESO LIMIT", name="T_FB")
 tp("FBK")
 
@@ -191,12 +193,12 @@ Q("PNP", "CHG_1", "CHG_B1", "R6E"); Q("PNP", "CHG_2", "CHG_B2", "R6E")
 tp("R6E")
 
 b.block("FILTER ENVELOPE", "Returning the decay resistor to a fraction of the envelope stretches the decay.")
-R("R_CHG", "CHG_1", "ENV_C"); C("1u_film", "ENV_C", name="C_ENV")
+R("R_CHG", "CHG_1", "ENV_C"); b.film(2, "ENV_C", name="C_ENV")
 b.amp(uenv, 2, "ENV_C", "ENV", "ENV"); R("R_DECTOP", "ENV", "ENV_DT"); R("R_DEC", "ENV_C", "DEC_SEL")
 tp("ENV")
 
 b.block("AMP ENVELOPE")
-R("R_CHG", "CHG_2", "VEG_C"); C("1u_film", "VEG_C", name="C_VEG"); R("R_VEG", "VEG_C", "GND")
+R("R_CHG", "CHG_2", "VEG_C"); b.film(2, "VEG_C", name="C_VEG"); R("R_VEG", "VEG_C", "GND")
 R(10e3, "REL", "REL_B"); R(100e3, "REL", "GND"); Q("NPN", "REL_C", "REL_B", "GND"); R("R_REL", "VEG_C", "REL_C")
 b.amp(uenv, 3, "VEG_C", "VEG", "VEG")
 tp("VEG")
@@ -207,7 +209,7 @@ b.add("CD4053", {"16": ENV, "6": "GND", "7": "GND", "8": "GND", "11": "NORM_12",
                  "14": "DEC_SEL", "12": "ADEC_W", "13": "DEC_W", "15": "ACC_HI", "2": "ENV", "1": "GND",
                  "4": "MUTE_O", "5": "DRV", "3": "R6"})
 C("100n", ENV)
-D("ACC_W", "ACC_D"); R("R_AC", "ACC_D", "RB_HI"); C("1u_film", "RB_W", name="C_AC")
+D("ACC_W", "ACC_D"); R("R_AC", "ACC_D", "RB_HI"); b.film(4, "RB_W", name="C_AC")
 b.amp(uenv, 4, "RB_W", "ACC_SWEEP", "ACC_SWEEP")
 tp("ACC_SWEEP")
 
@@ -217,7 +219,7 @@ vca = b.add("LM13700", {"14": "VCA_P", "13": "VCA_N", "15": None, "16": "VCA_I",
                         "3": "R6", "4": "R6", "2": None, "1": "GND", "5": None, "7": "GND", "8": None, "10": "GND", "9": None})
 vca["units"] = {u: "VCA" for u in (1, 2, 3, 4, 5)}
 C("100n", AMP)
-C("1u_film", "VCF", "VCA_C", name="C_VCA"); R("R_VIN", "VCA_C", "VCA_P"); R("R_VSH", "VCA_P", "R6"); R("R_VSH", "VCA_N", "R6")
+b.film(2, "VCF", "VCA_C", name="C_VCA"); R("R_VIN", "VCA_C", "VCA_P"); R("R_VSH", "VCA_P", "R6"); R("R_VSH", "VCA_N", "R6")
 R("R_VTRIM", "VCA_N", "VCA_T"); b.add("TRIM100k", [AMP, "VCA_T", "GND"], value="100k VCA NULL", name="T_VTRIM")
 R("R_VCV", "VEG", "VCA_I"); D("ACC_W", "VCA_A"); R("R_VACC", "VCA_A", "VCA_I")
 b.amp(uamp, 2, "R6", "VCA_S", "VCA"); R("R_VOUT", "VCA", "VCA_S"); C("100p", "VCA", "VCA_S")
@@ -225,14 +227,14 @@ tp("VCA")
 
 b.block("DRIVE", "Gain of 1 to 46, then two diodes each way.")
 b.amp(uamp, 3, "VCA", "DRV_FB", "DRV_O"); C("22p", "DRV_O", "DRV_FB")
-R("R_DRG", "DRV_FB", "DRV_G"); C("1u_film", "DRV_G", "R6", name="C_DRG"); R("R_CLIP", "DRV_O", "DRV")
+R("R_DRG", "DRV_FB", "DRV_G"); C("1u", "DRV_G", "R6", name="C_DRG"); C("1u", "DRV_G", "R6", name="C_DRG"); R("R_CLIP", "DRV_O", "DRV")
 D("DRV", "CLP_1"); D("CLP_1", "R6"); D("R6", "CLP_2"); D("CLP_2", "DRV")
 b.amp(uamp, 4, "R6_RAW", "R6", "R6")
 tp("DRV", "R6")
 
 b.block("VOLUME AND LINE OUT", "The line driver adds the far end's ground, sensed on the jack's ring, which cancels ground hum.")
 uout = b.opamps("TL074", OUT, "Outputs")
-b.amp(uout, 1, "MUTE_O", "VOL_D", "VOL_D"); C("1u_film", "VOL_D", "VOL_HI", name="C_VOL")
+b.amp(uout, 1, "MUTE_O", "VOL_D", "VOL_D"); b.film(2, "VOL_D", "VOL_HI", name="C_VOL")
 b.amp(uout, 2, "VOL_W", "OUT_G", "OUT_V"); R("R_VBF", "OUT_V", "OUT_G"); R("R_VBG", "OUT_G", "R6")
 R("R_LN", "OUT_V", "LIN_P"); R("R_LN", "LSN_C", "LIN_P"); C("100u", "LSN_C", "LINE_SENSE", name="C_LSENSE"); R(100e3, "LSN_C", "R6")
 R("R_LSENSE", "LINE_SENSE", "GND")

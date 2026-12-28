@@ -8,10 +8,11 @@ from values import V
 MAIN, CTRL = main_board.BOARD, control_board.BOARD
 NO_CODE = {"PINS2", "PINS5", "TP", "HOLE"}
 STABLE = ("C0G", "film")
-TIMING = {"C_OSC": V["C_OSC"], "C_SL": 2*V["C_SL"], "C_L1": V["C_L1"], "C_L": 3*V["C_L"], "C_IN": V["C_IN"], "C_INV": V["C_INV"],
+TIMING = {"C_OSC": V["C_OSC"], "C_SL": V["C_SL"], "C_RES": V["C_RES"], "C_RESW": V["C_RESW"], "C_L1": V["C_L1"], "C_L": 3*V["C_L"], "C_IN": V["C_IN"], "C_INV": V["C_INV"],
           "C_FM": V["C_FM"], "C_FB": V["C_FB"], "C_ENV": V["C_ENV"], "C_VEG": V["C_VEG"], "C_AC": V["C_AC"],
-          "C_VCA": V["C_VCA"], "C_DRG": V["C_DRG"], "C_VOL": V["C_VOL"]}
-OTHER = {"C_SQ": V["C_SQ"], "C_LOUT": V["C_LOUT"], "C_LSENSE": 100e-6, "C_HPO": 2*V["C_HPO"], "C_FILT": V["C_FILT"]}
+          "C_VCA": V["C_VCA"], "C_VOL": V["C_VOL"]}
+# C_DRG only sees signal inside the distortion stage, so a ceramic is fine there
+OTHER = {"C_DRG": V["C_DRG"], "C_SQ": V["C_SQ"], "C_LOUT": V["C_LOUT"], "C_LSENSE": 100e-6, "C_HPO": 2*V["C_HPO"], "C_FILT": V["C_FILT"]}
 LOGIC_3V3 = {n for p in MAIN.parts if p["kind"] == "STM32" for n in p["nets"].values() if n} - {"GND", "+3V3", "+3V3A"}
 
 

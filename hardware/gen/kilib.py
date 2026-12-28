@@ -2,7 +2,7 @@
 import functools, os, re
 import sexp
 from sexp import find, find1
-from paths import SYMBOLS, FOOTPRINTS
+from paths import SYMBOLS, FOOTPRINTS, PRETTY
 
 
 @functools.lru_cache(None)
@@ -23,11 +23,15 @@ def symbol_pins(lib_id):
             for u in find(s, "symbol") for p in find(u, "pin")}
 
 
+def fp_dir(lib):
+    return PRETTY if lib == "parasynth" else os.path.join(FOOTPRINTS, lib + ".pretty")
+
+
 @functools.lru_cache(None)
 def footprint_pads(fp_id):
     """{pad name: [(x, y), ...]}"""
     lib, name = fp_id.split(":")
-    t = sexp.parse(open(os.path.join(FOOTPRINTS, lib + ".pretty", name + ".kicad_mod"), encoding="utf-8").read())
+    t = sexp.parse(open(os.path.join(fp_dir(lib), name + ".kicad_mod"), encoding="utf-8").read())
     out = {}
     for p in find(t, "pad"):
         if p[1]:

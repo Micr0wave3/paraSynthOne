@@ -46,7 +46,10 @@ class Resonance(unittest.TestCase):
 
     def test_oscillates_only_at_the_top(self):
         hi, mid = POOL.map(lambda r: vcf.ring(r, 0.5, 0.4), (1.0, 0.7))
-        amp = lambda d: np.ptp(d["vf"][d["time"] > 0.35])
+        def amp(d):                                      # without the coupling capacitors' slow settling
+            m = d["time"] > 0.35
+            t, y = d["time"][m]-0.35, d["vf"][m]
+            return np.ptp(y-np.polyval(np.polyfit(t, y, 3), t))
         print(f"output after 0.35 s: {amp(hi):.3f} Vpp at 100%, {amp(mid):.5f} Vpp at 70%; {freq_of(hi):.0f} Hz")
         self.assertGreater(amp(hi), 0.05)
         self.assertLess(amp(mid), 0.005)

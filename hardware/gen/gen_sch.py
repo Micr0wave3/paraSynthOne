@@ -14,6 +14,17 @@ VERTICAL = {"Device:D", "Device:D_Schottky", "Device:D_Zener", "Device:D_TVS", "
 PAGES = {"A1": (841, 594), "A0": (1189, 841)}
 
 
+# track width, clearance (mm), nets. 0.3 mm via holes are the largest JLCPCB drills without a surcharge
+NET_CLASSES = {
+    "Default": (0.15, 0.15, []),
+    "Audio": (0.2, 0.18, ["/"+n for n in ("VCA", "VCA_C", "VCF", "SAW", "SQ", "DRV", "DRV_O", "MUTE_O", "VOL_D", "VOL_HI", "VOL_W", "OUT_V", "LIN_O", "LIN_C", "LINE_TIP",
+                                              "PITCH", "SLA_C", "SLA_S", "VCO_CAP", "VCO_B", "VCO_E", "VCO_TS", "VCO_REF", "USB_DP", "USB_DM")]),
+    "Rail": (0.3, 0.15, ["GND", "/R6", "/R6O", "/R6E", "/R5"]+["/+"+n for n in ("12V_AMP", "12V_ENV", "12V_FLT", "12V_OSC", "12V_OUT", "12V_REF", "3V3", "3V3A", "5VA")]
+             + ["/HPL_O", "/HPR_O", "/HPL_C", "/HPR_C", "/HP_L", "/HP_R"]),
+    "Supply": (0.6, 0.2, ["/+5V", "/+5V_BST", "/BST_SW", "/+14V5", "/+14V5F", "/+12V"]),
+}
+
+
 def up(v):
     return math.ceil(v/G-1e-6)*G
 
@@ -170,11 +181,16 @@ class Drawing:
                            "Values come from hardware/gen/values.py, the same file the simulations read"])
         pro = json.load(open(os.path.join(GEN, "template.kicad_pro"), encoding="utf-8"))
         pro["meta"]["filename"] = b.name+".kicad_pro"
-        pro["net_settings"]["netclass_patterns"] = []
+        base = pro["net_settings"]["classes"][0]
+        pro["net_settings"]["classes"] = [dict(base, name=n, priority=i if i else 2147483647, clearance=cl, track_width=w, via_diameter=0.6 if n == "Supply" else 0.55, via_drill=0.3)
+                                          for i, (n, (w, cl, _)) in enumerate(NET_CLASSES.items())]
+        pro["net_settings"]["netclass_patterns"] = [{"netclass": n, "pattern": p} for n, (_, _, nets) in NET_CLASSES.items() for p in nets]
         pro["sheets"] = [[sh.root, ""]]
         if "top_level_sheets" in pro.get("schematic", {}):
             pro["schematic"]["top_level_sheets"] = [dict(pro["schematic"]["top_level_sheets"][0], uuid=sh.root, filename=b.name+".kicad_sch", name=b.name)]
         json.dump(pro, open(path[:-4]+"_pro", "w", encoding="utf-8", newline="\n"), indent=2)
+        with open(os.path.join(folder, "fp-lib-table"), "w", encoding="utf-8", newline="\n") as f:
+            f.write('(fp_lib_table\n  (version 7)\n  (lib (name "parasynth")(type "KiCad")(uri "${KIPRJMOD}/../parasynth.pretty")(options "")(descr ""))\n)\n')
         print(f"{b.name}: {paper}, {n} columns, {tall:.0f} mm tall, {len(touch)} touching")
         for t in touch[:10]:
             print("  TOUCH", t)

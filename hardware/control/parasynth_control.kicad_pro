@@ -301,7 +301,7 @@
     "classes": [
       {
         "bus_width": 12,
-        "clearance": 0.127,
+        "clearance": 0.15,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -314,13 +314,13 @@
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.15,
         "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
+        "via_diameter": 0.55,
+        "via_drill": 0.3,
         "wire_width": 6
       },
       {
         "bus_width": 12,
-        "clearance": 0.15,
+        "clearance": 0.18,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -329,12 +329,12 @@
         "microvia_drill": 0.1,
         "name": "Audio",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 0,
+        "priority": 1,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.2,
         "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
+        "via_diameter": 0.55,
+        "via_drill": 0.3,
         "wire_width": 6
       },
       {
@@ -346,90 +346,33 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "Clock",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 1,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.15,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
-        "wire_width": 6
-      },
-      {
-        "bus_width": 12,
-        "clearance": 0.15,
-        "diff_pair_gap": 0.25,
-        "diff_pair_via_gap": 0.25,
-        "diff_pair_width": 0.2,
-        "line_style": 0,
-        "microvia_diameter": 0.3,
-        "microvia_drill": 0.1,
-        "name": "Core",
+        "name": "Rail",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.5,
+        "track_width": 0.3,
         "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
+        "via_diameter": 0.55,
+        "via_drill": 0.3,
         "wire_width": 6
       },
       {
         "bus_width": 12,
-        "clearance": 0.127,
+        "clearance": 0.2,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "GND",
+        "name": "Supply",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 3,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.3,
+        "track_width": 0.6,
         "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
-        "wire_width": 6
-      },
-      {
-        "bus_width": 12,
-        "clearance": 0.127,
-        "diff_pair_gap": 0.25,
-        "diff_pair_via_gap": 0.25,
-        "diff_pair_width": 0.2,
-        "line_style": 0,
-        "microvia_diameter": 0.3,
-        "microvia_drill": 0.1,
-        "name": "Power",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 4,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.2,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
-        "wire_width": 6
-      },
-      {
-        "bus_width": 12,
-        "clearance": 0.127,
-        "diff_pair_gap": 0.15,
-        "diff_pair_via_gap": 0.25,
-        "diff_pair_width": 0.25,
-        "line_style": 0,
-        "microvia_diameter": 0.3,
-        "microvia_drill": 0.1,
-        "name": "USB",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 5,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.25,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
         "wire_width": 6
       }
     ],
@@ -438,7 +381,212 @@
     },
     "net_colors": {},
     "netclass_assignments": {},
-    "netclass_patterns": []
+    "netclass_patterns": [
+      {
+        "netclass": "Audio",
+        "pattern": "/VCA"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCA_C"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCF"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/SAW"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/SQ"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/DRV"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/DRV_O"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/MUTE_O"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VOL_D"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VOL_HI"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VOL_W"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/OUT_V"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/LIN_O"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/LIN_C"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/LINE_TIP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/PITCH"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/SLA_C"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/SLA_S"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCO_CAP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCO_B"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCO_E"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCO_TS"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/VCO_REF"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/USB_DP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/USB_DM"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/R6"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/R6O"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/R6E"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/R5"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_AMP"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_ENV"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_FLT"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_OSC"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_OUT"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+12V_REF"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+3V3"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+3V3A"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/+5VA"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HPL_O"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HPR_O"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HPL_C"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HPR_C"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HP_L"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/HP_R"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/+5V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/+5V_BST"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/BST_SW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/+14V5"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/+14V5F"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/+12V"
+      }
+    ]
   },
   "pcbnew": {
     "last_paths": {

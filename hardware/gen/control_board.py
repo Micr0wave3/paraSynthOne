@@ -50,23 +50,24 @@ def knob(kind, name, hi, wiper, lo):
     b.add(kind, {"3": hi, "2": wiper, "1": lo, "MP": "GND"}, value=f"{name} {kind[3:]}")
 
 
-def dual(name, a, c=(None, None, None)):
-    p = b.add("POT2x100k", {"3": a[0], "2": a[1], "1": a[2], "6": c[0], "5": c[1], "4": c[2]}, value=f"{name} 2x100k")
+def dual(name, a, c):
+    p = b.add("POT2x50k", {"3": a[0], "2": a[1], "1": a[2], "6": c[0], "5": c[1], "4": c[2]}, value=f"{name} 2x50k")
+    assert a[2] == c[2], "the sections share their low end"
     p["units"] = {1: b.blocks[-1][0], 2: b.blocks[-1][0]}
 
 
 b.block("KNOBS", "Every sound knob acts on the analog circuit. Only TUNE is read by the controller.",
-        "SLIDE TIME and DRIVE are variable resistors: more resistance clockwise. DRIVE's second section is unused.")
+        "SLIDE TIME and DRIVE are variable resistors: more resistance clockwise.")
 knob("POT10k", "TUNE", "+3V3", "TUNE_W", "GND"); C("100n", "TUNE_W")
 knob("POT10k", "CUTOFF", "R5", "CUT_W", "GND")
-dual("RESONANCE", ("RES_HI", "RES_W", "R6"), ("RB_HI", "RB_W", "GND"))
+dual("RESONANCE", ("RES_HI", "RES_W", "GND"), ("RB_HI", "RB_W", "GND"))
 knob("POT10k", "ENV MOD", "ENV", "EM_W", "VBEM")
 knob("POT10k", "DECAY", "ENV_DT", "DEC_W", "GND")
 knob("POT10k", "ACCENT", "ACC_HI", "ACC_W", "GND")
 knob("POT10k", "ACC DECAY", "ENV_DT", "ADEC_W", "GND")
 knob("POT50k", "FILTER FM", "FM_HI", "FM_W", "GND")
-dual("SLIDE TIME", ("SLA_P", "SLA_P", "SLA_D"), ("SLB_P", "SLB_P", "SLB_D"))
-dual("DRIVE", ("DRV_O", "DRV_O", "DRV_FB"))
+knob("POT50k", "SLIDE TIME", "SLA_P", "SLA_P", "SLA_D")
+knob("POT50k", "DRIVE", "DRV_O", "DRV_O", "DRV_FB")
 knob("POT50k", "VOLUME", "VOL_HI", "VOL_W", "R6")
 
 b.block("WAVEFORM, ENCODER, DISPLAY", "Switch open: saw. Closed: square.")

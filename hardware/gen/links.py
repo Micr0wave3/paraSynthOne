@@ -17,7 +17,7 @@ PINS = {
                 "BTN_LOAD", "LED_OFF", "GND", "GND", "SCL", "SDA", "GND", "GND", "ENC_A", "ENC_B", "MIDI_TX", "GND",
                 "MIDI_RX", "GND", "GATE_IN_N", "GATE_OUT"],
     # control voltages
-    "analog1": checker(["SLA_D", "SLA_P", "SLB_D", "SLB_P", "FM_HI", "FM_W", "R5", "CUT_W", "ENV", "VBEM", "EM_W",
+    "analog1": checker(["SLA_D", "SLA_P", "GND", "GND", "FM_HI", "FM_W", "R5", "CUT_W", "ENV", "VBEM", "EM_W",
                         "ENV_DT", "DEC_W", "ADEC_W", "ACC_HI", "ACC_W", "RB_HI", "RB_W", "TUNE_W", "WAVE_SEL"]),
     # audio, and the CV jacks
     "analog2": checker(["RES_HI", "RES_W", "R6", "DRV_O", "DRV_FB", "VOL_HI", "VOL_W", "R6", "GND", "LINE_TIP", "LINE_SENSE",

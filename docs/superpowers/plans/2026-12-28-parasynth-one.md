@@ -130,7 +130,30 @@ references at 201, and a net has the same name on both boards, so the two netlis
 - [x] Convert the merged KiCad netlists to SPICE, drive only the controller's pins, and play the same pattern as `voice.py`. Pitch, cutoff control, envelopes and VCA output agree with `voice.py`: pitch offset constant within 2 cents between notes (a fixed offset up to 25 cents is allowed, because automatic tuning removes it), control voltages within 5%, levels within 1 dB.
 - [x] Commit and push.
 
-**To verify at layout, before any copper:** compare these footprints with the manufacturers' drawings, because the
-KiCad footprint named is for a similar part: slide switch (SS12D07VG4), panel buttons (ZX-QC66), 1 uF and 470 nF film
-capacitors, MIDI isolator lead width, pot and encoder shafts. Also check part heights against the 9 mm limit: the
-3296W trimmers and film capacitors are close to it.
+---
+
+## Stage 2b: Main board layout
+
+### Task 11: Datasheet check and part changes
+
+- [x] Compare footprints, pin numbers and heights with the makers' drawings. The part limit is 9 mm above the main board.
+- [x] Replace what doesn't fit, rescale the circuit around it, and pass every design, netlist and simulation check again.
+
+### Task 12: Placement
+
+**Files:** Create `hardware/gen/placement.py` (floor plan: fixed parts, sides, regions, net weights), `hardware/gen/Place.java` (annealing), `hardware/gen/place.py`, `hardware/gen/dump_geom.py`, `hardware/gen/gen_footprints.py`, `hardware/gen/net_report.py`; output `hardware/gen/placement_main.json`
+
+- [x] No overlaps; tall parts on top; trimmers, RESET, BOOT and test points on the underside; supply capacitors beside their pin and on the same side.
+- [x] `net_report.py`: the oscillator's timing node spans 10 mm or less, and only nets that go to a connector span more than 25 mm.
+
+### Task 13: Board, routing and checks
+
+**Files:** Create `hardware/gen/gen_pcb.py`, `hardware/gen/freeroute.py`, `hardware/gen/check_pcb.py`; output `hardware/main/parasynth_main.kicad_pcb`
+
+- [x] `check_pcb.py`: parts and nets equal the netlist, no tracks on the ground plane layer, KiCad's rule check has 0 errors and 0 unconnected, board equals schematic.
+- [x] Look at renders of both sides and at the copper of each layer. Commit and push.
+
+## Stage 2c: Control board layout, then gerbers and BOM
+
+Not started. Its solder joints face the main board: keep pot, encoder and jack pins (about 2 mm) away from the
+main board's 7.5 to 7.7 mm parts. The connector positions are fixed by `placement.FIXED`.

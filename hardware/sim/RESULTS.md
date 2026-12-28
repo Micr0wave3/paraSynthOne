@@ -26,7 +26,7 @@ figures use typical datasheet currents. Nothing here has been measured on a real
 | temperature drift | pass | drift from 25 C, cents: {(0.0, 15.0): -2.3, (0.0, 35.0): 2.3, (2.0, 15.0): -0.5, (2.0, 35.0): 0.5, (4.0, 15.0): 1.2, (4.0, 35.0): -1.2} |
 | tuned accuracy | pass | error between tuning points, cents: [0.01 0.01 0.01 0.04 0.09 0.13 0.2  0.15] |
 | no slide is fast at any knob setting | pass |  |
-| range | pass | slide to 95%: 66 ms to 506 ms |
+| range | pass | slide to 95%: 62 ms to 484 ms |
 | unfinished slide then normal note | pass |  |
 
 ## Filter
@@ -35,20 +35,20 @@ figures use typical datasheet currents. Nothing here has been measured on a real
 |---|---|---|
 | final slope | pass |  |
 | matches published response | pass | tail 5 uA: worst error 0.42 dB, slope -22.8 dB/oct at 3326 Hz<br>tail 40 uA: worst error 0.43 dB, slope -22.8 dB/oct at 26609 Hz<br>tail 200 uA: worst error 0.50 dB, slope -22.8 dB/oct at 133047 Hz |
-| knob range | pass | resonant frequency at cutoff 0, 50, 100%: [ 231.  996. 3495.] |
+| knob range | pass | resonant frequency at cutoff 0, 50, 100%: [ 231. 1002. 3503.] |
 | loop gain reaches 17 near the top | pass | oscillation expected from 87% of RESONANCE |
-| oscillates only at the top | pass | output after 0.35 s: 0.134 Vpp at 100%, 0.00146 Vpp at 70%; 996 Hz |
+| oscillates only at the top | pass | output after 0.35 s: 0.125 Vpp at 100%, 0.00001 Vpp at 70%; 1004 Hz |
 
 ## Envelopes and accent
 
 | Check | Result | Measured |
 |---|---|---|
-| build up | pass | cutoff control at successive accents, V: [5.5   6.083 6.119 6.121] |
+| build up | pass | cutoff control at successive accents, V: [5.55  6.069 6.094 6.095] |
 | settles | pass |  |
 | unaccented note has no sweep | pass |  |
-| amp envelope | pass | release 10.9 ms, hold over 4 s |
-| attack | pass | attack to 90%: 1.7 ms, peak 5.85 V |
-| decay range | pass | DECAY 192 ms to 2.21 s; ACC DECAY on accents 192 ms to 2.21 s |
+| amp envelope | pass | release 10.2 ms, hold over 4 s |
+| attack | pass | attack to 90%: 1.6 ms, peak 5.87 V |
+| decay range | pass | DECAY 181 ms to 2.08 s; ACC DECAY on accents 181 ms to 2.08 s |
 
 ## VCA, drive and outputs
 
@@ -74,15 +74,16 @@ figures use typical datasheet currents. Nothing here has been measured on a real
 
 | Check | Result | Measured |
 |---|---|---|
-| accent is louder and slide glides | pass | accent +2.8 dB; slide: 21.0 to 13.8 to 9.1 semitones |
+| accent is louder and slide glides | pass | accent +2.9 dB; slide: 21.0 to 13.5 to 9.1 semitones |
 | everything at maximum | pass |  |
-| level across resonance and waveform | pass | filter output level against resonance 0, dB: {(0.0, 'saw'): 0.0, (0.4, 'saw'): -7.6, (0.75, 'saw'): -8.5, (0.0, 'sq'): 2.5} |
+| level across resonance and waveform | pass | filter output level against resonance 0, dB: {(0.0, 'saw'): 0.0, (0.4, 'saw'): -7.8, (0.75, 'saw'): -8.8, (0.0, 'sq'): 2.5} |
 
 ## The drawn schematics
 
 | Check | Result | Measured |
 |---|---|---|
-| cv out glides with the oscillator | pass | half way after 46 ms on the oscillator, 46 ms on CV OUT; largest difference 0.0 mV |
+| cv out follows the glide | pass | half way after 44 ms on the oscillator; CV OUT is 2.9 ms behind, then within 7.9 cents |
+| cv out level | pass | CV OUT error -0.00 cents with nothing plugged in; pitch sense 0.489 V for 0.643 V |
 | everything at maximum | pass |  |
-| plays like the model | pass | pitch against the model, cents: [9.0, 10.2, 9.7]<br>pitch: largest difference 0 mV of 0.86 V<br>env: largest difference 1 mV of 5.82 V<br>veg: largest difference 1 mV of 5.84 V<br>vctl: largest difference 4 mV of 3.65 V<br>vf level against the model, dB: [0.1, -0.15, 0.0, 0.0]<br>vca level against the model, dB: [0.14, -0.25, 0.02, 0.01]<br>drv level against the model, dB: [0.12, -0.49, -0.01, -0.08]<br>tip level against the model, dB: [0.12, -0.51, -0.02, -0.08]<br>hp level against the model, dB: [-0.13, -0.56, -0.11, -0.02] |
-| square and mute | pass | square selected: 2.67 V, 91% of the time near its two levels<br>line output muted: -102 dB |
+| plays like the model | pass | pitch against the model, cents: [8.6, 9.3, 9.6]<br>pitch: largest difference 0 mV of 0.86 V<br>env: largest difference 1 mV of 5.83 V<br>veg: largest difference 1 mV of 5.86 V<br>vctl: largest difference 4 mV of 3.61 V<br>vf level against the model, dB: [-0.02, -0.08, 0.04, 0.18]<br>vca level against the model, dB: [-0.04, -0.21, 0.06, 0.19]<br>drv level against the model, dB: [-0.01, -0.5, 0.0, 0.08]<br>tip level against the model, dB: [-0.02, -0.52, -0.01, 0.06]<br>hp level against the model, dB: [-0.11, -0.59, -0.09, -0.0] |
+| square and mute | pass | square selected: 2.68 V, 91% of the time near its two levels<br>line output muted: -102 dB |

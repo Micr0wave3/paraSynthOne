@@ -8,8 +8,10 @@ from sexp import find, find1
 
 
 # reviewed warnings: (type, text) -> why it is fine
-EXPECTED = {("pin_to_pin", "Symbol U16 Pin 1 [B1, Bidirectional, Line]"):
-            "the accent switch's off position is grounded on purpose; KiCad types analog switch pins as bidirectional"}
+EXPECTED = {("pin_to_pin", f"Symbol {pin}"): why for why, pins in {
+    "the accent switch's off position is grounded on purpose": ["U16 Pin 1 [B1, Bidirectional, Line]"],
+    "the spare switch section is grounded": ["U11 Pin 1 [B1, Bidirectional, Line]", "U11 Pin 2 [B0, Bidirectional, Line]",
+                                              "U11 Pin 15 [B, Bidirectional, Line]"]}.items() for pin in pins}
 
 
 def sch_path(board):

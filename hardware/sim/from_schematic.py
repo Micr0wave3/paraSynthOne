@@ -16,9 +16,9 @@ SKIP_PARTS = {"LED", "SW_Push", "TestPoint", "L", "FerriteBead", "Polyfuse", "Mo
 # settled voltages at the ends of the capacitors, so a run needn't wait for the supplies and coupling capacitors
 SETTLED = {"GND": 0, "R6": 6, "R6O": 6, "R6E": 6, "R6_RAW": 6, "R5_RAW": 5.333, "VB_RAW": 2.495, "VBE_RAW": 0.96, "+14V5": 14.5, "+14V5F": 14.5,
            "+5V_BST": 5, "BST_EN": 5, "VBUS": 5, "NRST": 3.3, "V12_SENSE": 2.16, "VCO_CAP": 5, "VCO_DRV": 1.7, "VCO_REF": 5.333, "SQ_E": 4.5, "SAW": 5,
-           "FM_HI": 0, "OSC_SEL": 1, "LAD_IN": 3, "LAD_BL": 2.495, "INV_C": 6, "FBK": 6, "FBK_C": 2.495, "ENV_C": 0, "VEG_C": 0, "RB_W": 0, "VCF": 6, "VCA_C": 6,
+           "FM_HI": 0, "OSC_SEL": 4.5, "LAD_IN": 3, "LAD_BL": 2.495, "INV_C": 6, "FBK": 6, "FBK_C": 2.495, "ENV_C": 0, "VEG_C": 0, "RB_W": 0, "VCF": 6, "VCA_C": 6,
            "VCA": 6, "VCA_S": 6, "DRV_O": 6, "DRV_FB": 6, "DRV_G": 6, "VOL_D": 6, "VOL_HI": 6, "LSN_C": 6, "LINE_SENSE": 0, "LIN_C": 6, "LINE_TIP": 0,
-           "HPL_C": 6, "HPR_C": 6, "HP_L": 0, "HP_R": 0, "WAVE_SEL": 12, "CV_IN": 0, "TUNE_W": 1.65, "ENC_A": 3.3, "ENC_B": 3.3}
+           "HPL_C": 6, "HPR_C": 6, "HP_L": 0, "HP_R": 0, "WAVE_SEL": 12, "RES_X": 6, "RES_HI": 0, "RES_W": 0, "RES_P": 6, "PITCH_SNS": 0.76, "CV_IN": 0, "TUNE_W": 1.65, "ENC_A": 3.3, "ENC_B": 3.3}
 for _s in ("REF", "OSC", "FLT", "ENV", "AMP", "OUT"):
     SETTLED["+12V_"+_s] = 12
 SETTLED.update(RAILS)
@@ -69,7 +69,7 @@ class Drawn:
     def netlist(self, knobs, square=False, pitch=0.0):
         """pitch: DAC voltage before the first note. knobs: position 0..1 for each knob and trimmer, by the name on the drawing."""
         out, used = [], set()
-        settled = {**SETTLED, **dict.fromkeys(("SLA_C", "SLB_C", "CVO_D", "CVO_FB"), pitch)}
+        settled = {**SETTLED, **dict.fromkeys(("SLA_C", "CVB_F", "CVO_D", "CVO_FB"), pitch)}
         def dev(line, *nodes):
             out.append(line); used.update(nodes)
         for ref, (value, part) in sorted(self.comp.items()):

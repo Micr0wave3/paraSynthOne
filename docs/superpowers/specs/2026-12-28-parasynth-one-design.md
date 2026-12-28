@@ -66,7 +66,8 @@ USB-C 5 V ─ protection ─┬─ low-noise 3.3 V ─ controller, display
 controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF ─ VCA ─ DRIVE ─ VOLUME ─┬ line
      │                                 └─ FILTER FM ───────▲  ▲          ▲                      └ phones
      ├─ gate, accent ─ filter envelope, accent circuit ───────┴─ amp envelope
-     └─ 12-bit DAC B ─ matching slide ─ CV OUT
+     ├─ reads the gliding pitch
+     └─ 12-bit DAC B, following it ─ CV OUT
 ```
 
 ### Analog sections
@@ -76,8 +77,8 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 - **Oscillator.** Exponential converter on a matched pair with a temperature-compensating
   resistor, 303-style saw core and square shaper. At least 4 octaves, 1 V/octave.
 - **Slide.** An analog resistor-capacitor glide switched in per step. The knob covers the
-  original's fixed time (about 60 ms) and extends to about 0.5 s. A two-section pot drives an identical
-  second circuit so CV OUT glides the same way.
+  original's fixed time (about 60 ms) and extends to about 0.5 s. CV OUT
+  slides because the controller measures the gliding pitch and moves DAC B with it, about 3 ms behind.
 - **Filter.** Four-stage diode ladder with the original's smaller first capacitor, built from
   matched pairs. The top quarter of RESONANCE goes beyond the original, up to or just past
   self-oscillation. A trimmer sets that limit. Part of the input is subtracted from the resonance feedback,
@@ -102,7 +103,7 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 - **Lights** are driven steadily from shift registers, not scanned, so they can't tick in the audio.
   Buttons are read through shift registers too, which keeps the board connectors small.
 - **TUNE** is read by the controller (±1 octave). Every other sound knob acts directly on the analog
-  circuit; SLIDE TIME, DECAY and the rest never pass through software.
+  circuit. The one exception is the slide on CV OUT, which the controller copies from the analog one.
 
 ### Sequencer behaviour (my call)
 
@@ -127,8 +128,8 @@ controller ─ 12-bit DAC A ─ SLIDE ─ VCO (saw/square) ─ diode ladder VCF 
 - **Between them (my call):** three 40-pin connectors and screw spacers, about 11 mm apart. One connector is
   digital and two are analog. Every audio and control-voltage line has a ground pin beside it, USB data runs
   as a pair with ground on both sides, and connectors are placed so the boards can't be joined the wrong way round.
-- Both boards are green, hidden inside the case **(my call)**. Tall parts on the main board stay under 9 mm.
-  Trimmers are reached through holes in the case base.
+- Both boards are green, hidden inside the case **(my call)**. The gap between them is 11 mm; the tallest
+  main-board part is 7.7 mm. Trimmers sit on the main board's underside and are reached through holes in the case base.
 - **Case:** 241 x 126 mm, about 30 mm thick without knobs (target). Printed top shell, bottom shell, knobs and
   translucent button caps. Screwed into heat-set inserts. No supports needed on visible faces.
 - **Jacks (my call):** all 3.5 mm, because full-size DIN and 6.35 mm sockets would make the
@@ -159,16 +160,16 @@ in green with lead-free finish, all read on 28 December 2026. Line items: [cost_
 
 | | First order, USD |
 |---|---|
-| Main parts and board connectors, after using leftovers | 72 |
+| Main parts and board connectors, after using leftovers | 69 |
 | Allowance for unlisted parts, screws, spacers and inserts | 10 |
 | Five main boards, 100 x 100 mm, four layers | 13 |
 | Five control boards, 235 x 120 mm, two layers | 19 |
-| **Total before shipping and tax** | **115** |
+| **Total before shipping and tax** | **111** |
 | Board shipping, estimated from a quote of similar weight (UPS Express) | 31 |
 | Parts shipping and any import tax | not priced |
 
-One synth uses about USD 53 of the main parts; the rest is spares from minimum quantities. Counts
-come from the schematics. Pot tapers and shafts and encoder mounting still need checking against datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
+One synth uses about USD 51 of the main parts; the rest is spares from minimum quantities. Counts
+come from the schematics. Footprints, pin numbers and heights were checked against datasheets. If the total must drop further, basic 3.5 mm jacks save about USD 13 but are less sturdy.
 
 ## Results of the simulation stage
 
@@ -187,10 +188,28 @@ Details settled while drawing:
   off or resetting, the outputs are muted.
 - The DAC runs from its own 5 V regulator behind the 12 V supply, and a level shifter drives it, because it
   doesn't accept 3.3 V logic at that supply.
-- DRIVE uses one half of the same dual 100k pot as RESONANCE and SLIDE TIME; no single 100k version was found in stock.
 - The display is a ready-made 38 x 12 mm module with four pins.
 - The controller measures pitch through a spare comparator, so tuning doesn't load the oscillator.
 - Main-board parts are numbered from 1 and control-board parts from 201, so no reference exists twice.
+
+## Results of the layout stage
+
+The datasheet check before layout forced these part changes. Each one was simulated again (`hardware/sim/RESULTS.md`).
+
+| Part chosen earlier | Problem | Now |
+|---|---|---|
+| 1 uF film capacitor | 10.5 mm tall, 11 mm gap | Pairs of 470 nF, 7.5 mm tall |
+| 3296W trimmers | 10 mm tall | Flat 3 mm trimmers on the underside |
+| Dual 100k pot | The part number is the lying-down version; no upright dual 100k in stock | RESONANCE: upright dual 50k, coupled through a capacitor because its two sections share a pin |
+| Dual 100k for SLIDE TIME and DRIVE | Same | Single 50k pots, with the resistors and capacitors around them rescaled |
+| 10k pots | 20 mm shaft against 15 mm on the 50k pots | 15 mm version, so all knobs sit level |
+| Slide switch | Pins 2.0 mm apart, not as in the borrowed footprint | Own footprint, from the maker's drawing |
+
+SLIDE TIME having one section is why CV OUT now follows the slide through the controller.
+
+Main board: 100 x 100 mm, four layers. Parts on both sides, everything tall on top. Solid ground plane on the second
+layer. The boost converter and the controller are on the left, away from the oscillator, filter and VCA on the right.
+The three 40-pin connectors are on the left, top and bottom edges and off centre, so the boards join only one way.
 
 ## Testing by section
 

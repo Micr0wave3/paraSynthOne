@@ -85,9 +85,12 @@ Rivf iv2 inv {v['R_INVF']}
 Xa5 r6 iv2 vcc 0 inv OPA_FET
 Rmf vf mx {v['R_MF']}
 Rmi inv mx {v['R_MI']}
-Rrh mx wr {max(p*(1-reso), 1)}
-Rrl wr r6 {max(p*reso, 1)}
-Xa4 wr fbg vcc 0 fbk OPA_FET
+Crs mx wt {v['C_RES']} IC=6
+Rrh wt wr {max(p*(1-reso), 1)}
+Rrl wr 0 {max(p*reso, 1)}
+Crw wr wp {v['C_RESW']} IC=-6
+Rrb wp r6 {v['R_RESB']}
+Xa4 wp fbg vcc 0 fbk OPA_FET
 Rfa fbk fbg {v['R_FBA']}
 Rfg fbg r6 {v['R_FBG']}
 Cfb fbk f1 {v['C_FB']} IC=3.5
