@@ -1,4 +1,4 @@
-# Builds the Mac plugins and tests them on hosted Macs, one with Apple silicon and one with an Intel processor.
+# Builds the Mac plugins and tests them on hosted Macs, with Apple silicon and with an Intel processor.
 name: Mac plugins
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-15-intel]
+        mac: [macos-15-intel, macos-14, macos-15, macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 20
     steps:
@@ -20,7 +20,6 @@ jobs:
           mkdir -p /tmp/r; set +e
           (sw_vers; uname -m; clang++ --version; python3 plugin/build.py test) > /tmp/r/build.txt 2>&1; echo "exit $?" >> /tmp/r/build.txt
           lipo -info "plugin/build/mac/paraSynth One.component/Contents/MacOS/paraSynth One" >> /tmp/r/build.txt 2>&1
-          killall -9 AudioComponentRegistrar 2>/dev/null
           auval -strict -v aumu pSo1 Mcrw > /tmp/r/auval.txt 2>&1; echo "exit $?" >> /tmp/r/auval.txt
           cp plugin/build/pictures/*.png /tmp/r/; cp plugin/mac/*.zip /tmp/r/
           cp ~/Library/Logs/DiagnosticReports/*.ips /tmp/r/ 2>/dev/null; ls -la /tmp/r

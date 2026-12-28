@@ -129,7 +129,7 @@ static void vst_checks(const char *path, const std::string &folder) {
     IPluginFactory2 *f2 = nullptr; CHECK(f->queryInterface(IPluginFactory2_iid, (void **)&f2) == kResultOk); PClassInfo2 i; CHECK(f2->getClassInfo2(0, &i) == kResultOk); printf("%s %s, %s, %s\n", i.name, i.version, i.subCategories, i.sdkVersion);
     sound_checks(f);
     {
-        Rack r(f); IPlugView *v = r.e->createView("editor"); CHECK(v && v->isPlatformTypeSupported("NSView") == kResultTrue);
+        Rack r(f); @autoreleasepool { IPlugView *v = r.e->createView("editor"); CHECK(v && v->isPlatformTypeSupported("NSView") == kResultTrue);
         ViewRect z; v->getSize(&z); Hands h(NSMakeSize(z.getWidth(), z.getHeight()));
         CHECK(v->attached((__bridge void *)h.w.contentView, "NSView") == kResultOk); h.v = h.w.contentView.subviews.firstObject; CHECK(h.v);
         auto live = [&](double s) { for (int k = 0; k < 4; k++) { r.run(s/4); pump(.012); } pump(.05); };
@@ -142,7 +142,8 @@ static void vst_checks(const char *path, const std::string &folder) {
         n = ViewRect(0, 0, 723, 444); CHECK(v->onSize(&n) == kResultOk); pump(.05); CHECK(h.save(folder+"/vst_small.png"));
         h.v = nil;                                       // closed with a knob in hand, opened again, many times
         for (int k = 0; k < 20; k++) @autoreleasepool { NSView *w = h.w.contentView.subviews.firstObject; h.v = w; h.down(KNOB_AT[2].x, KNOB_AT[2].y); h.v = nil; w = nil; v->removed(); CHECK(r.h.open == 0); CHECK(!h.w.contentView.subviews.count); CHECK(v->attached((__bridge void *)h.w.contentView, "NSView") == kResultOk); pump(.005); }
-        @autoreleasepool { v->removed(); } CHECK(v->release() == 0);
+        v->removed(); CHECK(v->release() == 0); }                                                   // the pool lets go of the last view, and that of the plugin
+        @autoreleasepool { pump(.05); }
     }
     f2->release(); CHECK(leave());
 }

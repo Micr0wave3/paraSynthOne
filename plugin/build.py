@@ -19,7 +19,7 @@ def compile_(name, folder="src"): run(CXX, *FLAGS, "-c", f"{folder}/{name}.cpp",
 def mac(test):
     version = re.search(r'PLUGIN_VERSION "(.*?)"', open("src/controls.h").read())[1]
     both = ["-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0"]
-    flags = [*FLAGS, *both, "-fvisibility=hidden", "-Wno-unknown-warning-option", "-Wno-deprecated-declarations", "-Wno-unused-parameter"]
+    flags = [*FLAGS, *both, "-fvisibility=hidden", "-Wno-unknown-warning-option", "-Wno-deprecated-declarations", "-Wno-unused-parameter", "-Wno-enum-enum-conversion", "-Wno-deprecated-anon-enum-enum-conversion", "-Wno-delete-non-abstract-non-virtual-dtor"]
     view = lambda f: [f"-DPANEL_VIEW=paraSynthOnePanel{f}", "-DAU_VIEW=paraSynthOneAUView", '-DAU_VIEW_NAME="paraSynthOneAUView"', "-fobjc-arc"]
     jobs = [(f"src/{n}.cpp", n, []) for n in ("voice", "synth", "controls", "panel", "plugin")]
     jobs += [("src/view_mac.mm", "view_vst3", view("VST3")), ("src/editor_mac.mm", "editor_mac", view("VST3")), ("src/view_mac.mm", "view_au", view("AU")), ("src/au.mm", "au", view("AU"))]
@@ -53,6 +53,7 @@ def mac(test):
     installed = os.path.expanduser("~/Library/Audio/Plug-Ins/Components/paraSynth One.component")
     shutil.rmtree(installed, ignore_errors=True)
     shutil.copytree("build/mac/paraSynth One.component", installed)
+    subprocess.run(["killall", "-9", "AudioComponentRegistrar"], stderr=subprocess.DEVNULL)         # macOS starts it again, and then it knows the new unit
     run(CXX, *both, *o("test_synth", "synth", "voice"), "-o", "build/test_synth")
     run(CXX, *both, *o("host_mac"), *frameworks, "-o", "build/host_mac")
     os.makedirs("build/pictures", exist_ok=True)
